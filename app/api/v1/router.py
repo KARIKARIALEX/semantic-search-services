@@ -1,0 +1,21 @@
+"""Main API router that includes all v1 routes."""
+
+from fastapi import APIRouter
+
+from app.api.v1.system import router as system_router
+from app.api.v1.indexes import router as indexes_router
+from app.api.v1.documents import router as documents_router
+from app.api.v1.search import router as search_router
+from app.api.v1.chat import router as chat_router
+from app.api.v1.stats import router as stats_router
+
+# Create main API router
+api_router = APIRouter(prefix="/api/v1")
+
+# Include all route modules
+api_router.include_router(system_router)
+api_router.include_router(indexes_router)
+api_router.include_router(documents_router)
+api_router.include_router(search_router)
+api_router.include_router(chat_router)
+api_router.include_router(stats_router)
