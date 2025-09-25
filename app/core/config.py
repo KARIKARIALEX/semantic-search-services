@@ -18,7 +18,7 @@ class Settings:
         self.openai_embedding_model: str = os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-ada-002")
 
         # App
-        self.app_name: str = os.getenv("APP_NAME", "Muna RAG Services")
+        self.app_name: str = os.getenv("APP_NAME", "Semantic Layer Services")
         self.app_version: str = os.getenv("APP_VERSION", "0.1.0")
         self.debug: bool = os.getenv("DEBUG", "true").lower() in ("1", "true", "yes", "on")
         self.host: str = os.getenv("HOST", "127.0.0.1")
