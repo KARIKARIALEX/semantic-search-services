@@ -4,6 +4,7 @@ import uvicorn
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
+import os
 
 from app.core.config import settings
 from app.api.v1.router import api_router
@@ -65,11 +66,9 @@ def create_app() -> FastAPI:
 # Create the app instance
 app = create_app()
 
+# Uvicorn entrypoint
 if __name__ == "__main__":
-    uvicorn.run(
-        "main:app",
-        host=settings.host,
-        port=settings.port,
-        reload=settings.debug,
-        log_level="info"
-    )
+    import uvicorn
+
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
+
