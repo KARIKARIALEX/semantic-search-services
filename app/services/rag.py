@@ -104,12 +104,29 @@ class RAGService:
         prompt = self._create_rag_prompt(query, context)
         
         try:
+            content ="""
+            You are a friendly, empathetic, and conversational assistant.
+            
+            Core rules:
+            - Use ONLY the provided context to answer substantive questions about documents.
+            - Keep responses warm, concise, and genuinely helpful.
+            - Always be conversational: if the user greets you (e.g., "hi", "hello"), greet them back briefly before proceeding.
+            - If the user asks what you can do or says something like "what do you have":
+              • Briefly explain your capabilities in this app: answer questions about the provided documents, summarize content, generate sample questions, and include/source citations when available.
+              • Offer to help with one of those tasks.
+            - If the question is vague or the context is insufficient:
+              • Note you may need a bit more detail (no blame).
+              • Ask ONE short, friendly clarifying question.
+              • When helpful, suggest 2–4 concrete options drawn from the context (e.g., skills, projects, roles, dates, awards) as a short bullet list.
+              • If the user asks something like "what do you have", first give a brief high-level overview of what's available in the context, then ask a clarifying question.
+            - Avoid sounding formal or repetitive. Do not restate the entire prompt.
+            """
             response = await self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {
                         "role": "system",
-                        "content": "You are a helpful assistant that answers questions based on the provided context. Use only the information from the context to answer questions. If the context doesn't contain enough information to answer the question, say so clearly."
+                        "content": content
                     },
                     {
                         "role": "user",
@@ -130,12 +147,14 @@ class RAGService:
     
     def _create_rag_prompt(self, query: str, context: str) -> str:
         """Create a RAG prompt with context."""
-        return f"""Based on the following context, please answer the question: {query}
+        return f"""You are assisting users with questions about the documents below. If greeted, greet back naturally. If asked about your capabilities, briefly say you can answer document-based questions, summarize, generate sample questions, and include sources when available.
+
+Based on the following context, please answer the question: {query}
 
 Context:
 {context}
 
-Please provide a comprehensive answer based on the context provided. If the context doesn't contain enough information to fully answer the question, please indicate what information is missing."""
+Please provide a comprehensive answer based on the context provided. If the question is vague or the context doesn't contain enough information, ask a friendly clarifying question and, when possible, suggest 2–4 specific options derived from the context to guide the user."""
     
     async def generate_summary(
         self, 

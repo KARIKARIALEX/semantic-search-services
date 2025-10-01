@@ -74,7 +74,7 @@ class ChatRequest(BaseModel):
     query: str = Field(..., description="User query")
     index_name: str = Field(..., description="Index to search in")
     max_tokens: int = Field(500, ge=1, le=4000, description="Maximum tokens for response")
-    temperature: float = Field(0.7, ge=0.0, le=2.0, description="Temperature for response generation")
+    temperature: float = Field(0.1, ge=0.0, le=2.0, description="Temperature for response generation")
     top_k: int = Field(5, ge=1, le=20, description="Number of relevant chunks to retrieve")
 
 
