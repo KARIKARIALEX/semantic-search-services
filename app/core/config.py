@@ -32,6 +32,9 @@ class Settings:
         self.vector_dimension: int = int(os.getenv("VECTOR_DIMENSION", "1536"))
         self.chunk_size: int = int(os.getenv("CHUNK_SIZE", "1000"))
         self.chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "200"))
+        
+        # Authentication
+        self.backend_url: str = os.getenv("BACKEND_URL", "https://services-backend-635062712814.europe-west1.run.app")
 
 
 # Global settings instance

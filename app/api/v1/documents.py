@@ -4,7 +4,7 @@ import time
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, UploadFile, File, Depends, BackgroundTasks
 
-from app.core.dependencies import get_settings, verify_mongodb_connection, verify_openai_key
+from app.core.dependencies import get_settings, verify_mongodb_connection, verify_openai_key, require_auth
 from app.core.config import Settings
 from app.services.database import db_manager
 from app.services.file_parser import file_parser
@@ -23,7 +23,8 @@ async def upload_file(
     background_tasks: BackgroundTasks = None,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Upload and process a file."""
     try:
@@ -90,7 +91,8 @@ async def vectorize_index(
     background_tasks: BackgroundTasks = None,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Vectorize documents in an index."""
     try:
@@ -166,7 +168,8 @@ async def vectorize_text(
     background_tasks: BackgroundTasks = None,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Vectorize and store text content directly."""
     try:

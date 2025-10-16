@@ -60,6 +60,9 @@ A comprehensive FastAPI-based Retrieval-Augmented Generation (RAG) system that i
    VECTOR_DIMENSION=1536
    CHUNK_SIZE=1000
    CHUNK_OVERLAP=200
+   
+   # Authentication Configuration
+   BACKEND_URL=https://services-backend-635062712814.europe-west1.run.app
    ```
 
 4. **Start MongoDB** (if running locally):
@@ -80,56 +83,100 @@ Once the server is running, you can access:
 - **Interactive API docs**: `http://127.0.0.1:8000/docs`
 - **ReDoc documentation**: `http://127.0.0.1:8000/redoc`
 
+## Authentication
+
+This API uses OAuth2 Bearer token authentication. All endpoints (except health check and authentication endpoints) require a valid Bearer token.
+
+### Getting an Access Token
+
+1. **Register a new user** (if you don't have an account):
+   ```bash
+   curl -X POST "http://127.0.0.1:8000/api/v1/auth/register" \
+        -H "Content-Type: application/x-www-form-urlencoded" \
+        -d "username=your_username&email=your_email@example.com&password=your_password"
+   ```
+
+2. **Login to get access token**:
+   ```bash
+   curl -X POST "http://127.0.0.1:8000/api/v1/auth/token" \
+        -H "Content-Type: application/x-www-form-urlencoded" \
+        -d "username=your_username&password=your_password"
+   ```
+
+3. **Use the token in API requests**:
+   ```bash
+   curl -X GET "http://127.0.0.1:8000/api/v1/indexes" \
+        -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+   ```
+
+### Authentication Endpoints
+- `POST /api/v1/auth/token` - Login for access token
+- `POST /api/v1/auth/register` - Register new user
+- `GET /api/v1/auth/verify-token` - Verify token validity
+- `GET /api/v1/auth/me` - Get current user information
+
 ## API Endpoints
 
 ### Health Check
-- `GET /health` - Check system health and service status
+- `GET /api/v1/system/health` - Check system health and service status
 
-### Index Management
-- `POST /indexes` - Create a new index
-- `GET /indexes` - List all indexes
-- `GET /indexes/{index_name}` - Get index information
-- `DELETE /indexes/{index_name}` - Delete an index
+### Index Management (Requires Authentication)
+- `POST /api/v1/indexes` - Create a new index
+- `GET /api/v1/indexes` - List all indexes
+- `GET /api/v1/indexes/{index_name}` - Get index information
+- `DELETE /api/v1/indexes/{index_name}` - Delete an index
 
-### File Upload & Processing
-- `POST /upload/{index_name}` - Upload and process a file
-- `POST /vectorize/{index_name}` - Vectorize documents in an index
+### File Upload & Processing (Requires Authentication)
+- `POST /api/v1/documents/upload/{index_name}` - Upload and process a file
+- `POST /api/v1/documents/vectorize/{index_name}` - Vectorize documents in an index
+- `POST /api/v1/documents/vectorize-text/{index_name}` - Vectorize and store text content
 
-### Similarity Search
-- `POST /similarity` - Search for similar documents
-- `POST /compare` - Compare similarity between two texts
+### Similarity Search (Requires Authentication)
+- `POST /api/v1/search/similarity` - Search for similar documents
+- `POST /api/v1/search/compare` - Compare similarity between two texts
 
-### RAG & Chat
-- `POST /chat` - Generate responses using RAG
-- `POST /answer` - Answer questions with source information
-- `POST /summarize/{index_name}` - Generate document summaries
-- `POST /questions/{index_name}` - Generate sample questions
+### RAG & Chat (Requires Authentication)
+- `POST /api/v1/chat/completion` - Generate responses using RAG
+- `POST /api/v1/chat/answer` - Answer questions with source information
+- `POST /api/v1/chat/summarize/{index_name}` - Generate document summaries
+- `POST /api/v1/chat/questions/{index_name}` - Generate sample questions
 
-### Statistics
-- `GET /stats/{index_name}` - Get index statistics
+### Statistics (Requires Authentication)
+- `GET /api/v1/stats/{index_name}` - Get index statistics
 
 ## Usage Examples
 
-### 1. Create an Index
+### 1. Get Access Token
 ```bash
-curl -X POST "http://127.0.0.1:8000/indexes" \
+# First, get an access token
+TOKEN=$(curl -X POST "http://127.0.0.1:8000/api/v1/auth/token" \
+     -H "Content-Type: application/x-www-form-urlencoded" \
+     -d "username=your_username&password=your_password" | jq -r '.access_token')
+```
+
+### 2. Create an Index
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/indexes" \
      -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $TOKEN" \
      -d '{
        "index_name": "research_papers",
        "description": "Collection of research papers"
      }'
 ```
 
-### 2. Upload a Document
+### 3. Upload a Document
 ```bash
-curl -X POST "http://127.0.0.1:8000/upload/research_papers" \
+curl -X POST "http://127.0.0.1:8000/api/v1/documents/upload/research_papers" \
+     -H "Authorization: Bearer $TOKEN" \
      -F "file=@document.pdf"
 ```
 
-### 3. Search for Similar Documents
+### 4. Search for Similar Documents
 ```bash
-curl -X POST "http://127.0.0.1:8000/similarity" \
+curl -X POST "http://127.0.0.1:8000/api/v1/search/similarity" \
      -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $TOKEN" \
      -d '{
        "query": "machine learning algorithms",
        "index_name": "research_papers",
@@ -138,10 +185,11 @@ curl -X POST "http://127.0.0.1:8000/similarity" \
      }'
 ```
 
-### 4. Chat with Documents
+### 5. Chat with Documents
 ```bash
-curl -X POST "http://127.0.0.1:8000/chat" \
+curl -X POST "http://127.0.0.1:8000/api/v1/chat/completion" \
      -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $TOKEN" \
      -d '{
        "query": "What are the main findings in the research papers?",
        "index_name": "research_papers",
@@ -150,10 +198,11 @@ curl -X POST "http://127.0.0.1:8000/chat" \
      }'
 ```
 
-### 5. Generate Summary
+### 6. Generate Summary
 ```bash
-curl -X POST "http://127.0.0.1:8000/summarize/research_papers" \
+curl -X POST "http://127.0.0.1:8000/api/v1/chat/summarize/research_papers" \
      -H "Content-Type: application/json" \
+     -H "Authorization: Bearer $TOKEN" \
      -d '{
        "query": "artificial intelligence trends"
      }'
@@ -207,10 +256,13 @@ The system includes comprehensive error handling:
 
 ## Security
 
-- File type validation
-- File size limits
-- Input sanitization
-- Error message sanitization
+- **OAuth2 Bearer Token Authentication**: All endpoints require valid authentication
+- **Token Verification**: Tokens are verified against the backend authentication service
+- **File type validation**: Only allowed file types can be uploaded
+- **File size limits**: Maximum file size restrictions
+- **Input sanitization**: All inputs are validated and sanitized
+- **Error message sanitization**: Error messages don't expose sensitive information
+- **CORS Configuration**: Cross-origin requests are properly configured
 
 ## Development
 
@@ -226,11 +278,18 @@ uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 
 ### Testing
 ```bash
-# Run health check
-curl http://127.0.0.1:8000/health
+# Run health check (no auth required)
+curl http://127.0.0.1:8000/api/v1/system/health
 
-# Test file upload
-curl -X POST "http://127.0.0.1:8000/upload/test_index" -F "file=@test.txt"
+# Test authentication
+curl -X POST "http://127.0.0.1:8000/api/v1/auth/token" \
+     -H "Content-Type: application/x-www-form-urlencoded" \
+     -d "username=test&password=test"
+
+# Test authenticated endpoint
+TOKEN="your_token_here"
+curl -X GET "http://127.0.0.1:8000/api/v1/indexes" \
+     -H "Authorization: Bearer $TOKEN"
 ```
 
 ## Troubleshooting

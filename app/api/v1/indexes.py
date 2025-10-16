@@ -4,7 +4,7 @@ from typing import List
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 
-from app.core.dependencies import get_settings, verify_mongodb_connection
+from app.core.dependencies import get_settings, verify_mongodb_connection, require_auth
 from app.core.config import Settings
 from app.services.database import db_manager
 from app.models.models import IndexCreate, IndexResponse
@@ -17,7 +17,8 @@ router = APIRouter(prefix="/indexes", tags=["Index Management"])
 async def create_index(
     index_data: IndexCreate,
     settings: Settings = Depends(get_settings),
-    _: None = Depends(verify_mongodb_connection)
+    _: None = Depends(verify_mongodb_connection),
+    current_user: dict = require_auth()
 ):
     """Create a new index."""
     try:
@@ -35,7 +36,8 @@ async def create_index(
 @router.get("", response_model=List[IndexResponse])
 async def list_indexes(
     settings: Settings = Depends(get_settings),
-    _: None = Depends(verify_mongodb_connection)
+    _: None = Depends(verify_mongodb_connection),
+    current_user: dict = require_auth()
 ):
     """List all available indexes."""
     try:
@@ -48,7 +50,8 @@ async def list_indexes(
 async def get_index_info(
     index_name: str,
     settings: Settings = Depends(get_settings),
-    _: None = Depends(verify_mongodb_connection)
+    _: None = Depends(verify_mongodb_connection),
+    current_user: dict = require_auth()
 ):
     """Get information about a specific index."""
     try:
@@ -66,7 +69,8 @@ async def get_index_info(
 async def delete_index(
     index_name: str,
     settings: Settings = Depends(get_settings),
-    _: None = Depends(verify_mongodb_connection)
+    _: None = Depends(verify_mongodb_connection),
+    current_user: dict = require_auth()
 ):
     """Delete an index and all its documents."""
     try:

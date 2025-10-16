@@ -4,6 +4,7 @@ import uvicorn
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
+from fastapi.security import OAuth2PasswordBearer
 import os
 
 from app.core.config import settings
@@ -38,6 +39,12 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     """Create and configure FastAPI application."""
+    # Create OAuth2 scheme
+    oauth2_scheme = OAuth2PasswordBearer(
+        tokenUrl="/api/v1/auth/token",
+        scheme_name="OAuth2PasswordBearer"
+    )
+    
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
@@ -51,6 +58,9 @@ def create_app() -> FastAPI:
     # Setup middleware
     setup_cors(app)
     setup_error_handlers(app)
+    
+    # Add OAuth2 security scheme to the app
+    app.oauth2_scheme = oauth2_scheme
     
     # Include API routes
     app.include_router(api_router)

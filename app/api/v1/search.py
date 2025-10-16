@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Depends
 
-from app.core.dependencies import get_settings, verify_mongodb_connection, verify_openai_key
+from app.core.dependencies import get_settings, verify_mongodb_connection, verify_openai_key, require_auth
 from app.core.config import Settings
 from app.services.database import db_manager
 from app.services.embeddings import embedding_service
@@ -18,7 +18,8 @@ async def search_similar(
     request: SimilarityRequest,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Search for similar documents using FAISS with MongoDB fallback."""
     try:
@@ -70,7 +71,8 @@ async def compare_documents(
     text2: str,
     metric: SimilarityMetric = SimilarityMetric.COSINE,
     settings: Settings = Depends(get_settings),
-    _: None = Depends(verify_openai_key)
+    _: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Compare similarity between two text documents."""
     try:

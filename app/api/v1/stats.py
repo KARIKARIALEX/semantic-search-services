@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Depends
 
-from app.core.dependencies import get_settings, verify_mongodb_connection
+from app.core.dependencies import get_settings, verify_mongodb_connection, require_auth
 from app.core.config import Settings
 from app.services.database import db_manager
 
@@ -14,7 +14,8 @@ router = APIRouter(prefix="/stats", tags=["Statistics"])
 async def get_index_stats(
     index_name: str,
     settings: Settings = Depends(get_settings),
-    _: None = Depends(verify_mongodb_connection)
+    _: None = Depends(verify_mongodb_connection),
+    current_user: dict = require_auth()
 ):
     """Get statistics about an index."""
     try:

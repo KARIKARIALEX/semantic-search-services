@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Depends
 
-from app.core.dependencies import get_settings, verify_mongodb_connection, verify_openai_key
+from app.core.dependencies import get_settings, verify_mongodb_connection, verify_openai_key, require_auth
 from app.core.config import Settings
 from app.services.rag import rag_service
 from app.models.models import ChatRequest, ChatResponse
@@ -16,7 +16,8 @@ async def chat_completion(
     request: ChatRequest,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Generate a response using RAG."""
     try:
@@ -32,7 +33,8 @@ async def answer_question(
     include_sources: bool = True,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Answer a question with source information."""
     try:
@@ -51,7 +53,8 @@ async def summarize_index(
     query: str = None,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Generate a summary of documents in an index."""
     try:
@@ -71,7 +74,8 @@ async def generate_questions(
     num_questions: int = 5,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key)
+    __: None = Depends(verify_openai_key),
+    current_user: dict = require_auth()
 ):
     """Generate sample questions based on documents in an index."""
     try:
