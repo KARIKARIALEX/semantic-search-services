@@ -102,3 +102,17 @@ async def get_current_user_info(
 ):
     """Get current user information."""
     return current_user
+
+
+@router.get("/debug-token")
+async def debug_token_info(
+    current_user: dict = Depends(get_current_user)
+):
+    """Debug endpoint to inspect token data structure."""
+    return {
+        "message": "Token debug information",
+        "user_data": current_user,
+        "available_fields": list(current_user.keys()) if isinstance(current_user, dict) else "Not a dict",
+        "user_id": current_user.get("id", "NOT_FOUND"),
+        "user_id_type": type(current_user.get("id", None)).__name__
+    }

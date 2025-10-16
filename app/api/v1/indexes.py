@@ -22,16 +22,29 @@ async def create_index(
 ):
     """Create a new index."""
     try:
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Creating index '{index_data.index_name}' for user: {user_id}")
+        
         result = await db_manager.create_index(
             index_name=index_data.index_name,
-            user_id=current_user["id"],
+            user_id=user_id,
             description=index_data.description
         )
         return result
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error creating index: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to create index: {str(e)}")
 
 
 @router.get("", response_model=List[IndexResponse])
@@ -42,9 +55,22 @@ async def list_indexes(
 ):
     """List all available indexes for the current user."""
     try:
-        return await db_manager.list_indexes(current_user["id"])
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Listing indexes for user: {user_id}")
+        
+        return await db_manager.list_indexes(user_id)
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error listing indexes: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to list indexes: {str(e)}")
 
 
 @router.get("/{index_name}", response_model=IndexResponse)
@@ -56,14 +82,25 @@ async def get_index_info(
 ):
     """Get information about a specific index."""
     try:
-        result = await db_manager.get_index_info(index_name, current_user["id"])
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Getting index info for '{index_name}' and user: {user_id}")
+        
+        result = await db_manager.get_index_info(index_name, user_id)
         if not result:
             raise HTTPException(status_code=404, detail=f"Index '{index_name}' not found")
         return result
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error getting index info: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to get index info: {str(e)}")
 
 
 @router.delete("/{index_name}")
@@ -75,7 +112,20 @@ async def delete_index(
 ):
     """Delete an index and all its documents."""
     try:
-        await db_manager.delete_index(index_name, current_user["id"])
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Deleting index '{index_name}' for user: {user_id}")
+        
+        await db_manager.delete_index(index_name, user_id)
         return {"message": f"Index '{index_name}' deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error deleting index: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to delete index: {str(e)}")
