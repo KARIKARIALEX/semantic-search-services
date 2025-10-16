@@ -10,6 +10,7 @@ from fastapi import UploadFile, HTTPException
 import fitz  # PyMuPDF for PDF
 from docx import Document  # python-docx for DOCX
 from pptx import Presentation  # python-pptx for PPTX
+from openpyxl import load_workbook  # openpyxl for Excel
 import tiktoken
 
 from app.core.config import settings
@@ -63,6 +64,8 @@ class FileParser:
             text = await self._parse_docx(content)
         elif file_extension == 'pptx':
             text = await self._parse_pptx(content)
+        elif file_extension in ['xlsx', 'xls']:
+            text = await self._parse_excel(content)
         elif file_extension in ['txt', 'md']:
             text = await self._parse_text(content)
         else:
@@ -148,6 +151,48 @@ class FileParser:
             raise HTTPException(
                 status_code=400,
                 detail=f"Error parsing PPTX: {str(e)}"
+            )
+    
+    async def _parse_excel(self, content: bytes) -> str:
+        """Parse Excel file content."""
+        try:
+            workbook = load_workbook(io.BytesIO(content), data_only=True)
+            text_parts = []
+            
+            for sheet_name in workbook.sheetnames:
+                sheet = workbook[sheet_name]
+                sheet_text = [f"Sheet: {sheet_name}"]
+                
+                # Get the used range of the sheet
+                max_row = sheet.max_row
+                max_col = sheet.max_column
+                
+                if max_row > 0 and max_col > 0:
+                    # Extract data row by row
+                    for row_num in range(1, max_row + 1):
+                        row_data = []
+                        for col_num in range(1, max_col + 1):
+                            cell = sheet.cell(row=row_num, column=col_num)
+                            if cell.value is not None:
+                                # Convert cell value to string and clean it
+                                cell_value = str(cell.value).strip()
+                                if cell_value:
+                                    row_data.append(cell_value)
+                        
+                        if row_data:
+                            # Join row data with tabs for better readability
+                            sheet_text.append("\t".join(row_data))
+                
+                if len(sheet_text) > 1:  # More than just the sheet name
+                    text_parts.append("\n".join(sheet_text))
+            
+            workbook.close()
+            return "\n\n".join(text_parts)
+        
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Error parsing Excel file: {str(e)}"
             )
     
     async def _parse_text(self, content: bytes) -> str:
