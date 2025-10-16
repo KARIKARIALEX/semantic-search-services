@@ -179,7 +179,7 @@ Please provide a comprehensive answer based on the context provided. If the ques
             request = ChatRequest(
                 query="Please provide a comprehensive summary of all the documents in this index.",
                 index_name=index_name,
-                max_tokens=500
+                max_tokens=50
             )
             response = await self.generate_response(request)
             return response.response
