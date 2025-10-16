@@ -30,8 +30,8 @@ async def upload_file(
     try:
         start_time = time.time()
         
-        # Check if index exists
-        index_info = await db_manager.get_index_info(index_name)
+        # Check if index exists for this user
+        index_info = await db_manager.get_index_info(index_name, current_user["id"])
         if not index_info:
             raise HTTPException(status_code=404, detail=f"Index '{index_name}' not found")
         
@@ -47,6 +47,7 @@ async def upload_file(
         # Store in database
         chunks_inserted = await db_manager.insert_document_chunks(
             index_name=index_name,
+            user_id=current_user["id"],
             filename=file.filename,
             chunks=vectorized_chunks
         )
@@ -63,8 +64,8 @@ async def upload_file(
                 for c in vectorized_chunks if c.get("embedding")
             ]
             if embeddings:
-                faiss_manager.add(index_name, embeddings, metas)
-                faiss_manager.save(index_name)
+                faiss_manager.add(index_name, embeddings, metas, current_user["id"])
+                faiss_manager.save(index_name, current_user["id"])
         except Exception as e:
             print(f"FAISS add warning: {e}")
         
@@ -98,13 +99,13 @@ async def vectorize_index(
     try:
         start_time = time.time()
         
-        # Check if index exists
-        index_info = await db_manager.get_index_info(index_name)
+        # Check if index exists for this user
+        index_info = await db_manager.get_index_info(index_name, current_user["id"])
         if not index_info:
             raise HTTPException(status_code=404, detail=f"Index '{index_name}' not found")
         
         # Get documents without embeddings
-        collection = db_manager.get_collection(index_name)
+        collection = db_manager.get_collection(index_name, current_user["id"])
         documents = await collection.find({"embedding": {"$exists": False}}).to_list(length=None)
         
         if not documents:
@@ -142,7 +143,7 @@ async def vectorize_index(
                 for d in embedded_docs
             ]
             if all_embeddings:
-                faiss_manager.rebuild_from(index_name, all_embeddings, metas)
+                faiss_manager.rebuild_from(index_name, all_embeddings, metas, user_id=current_user["id"])
         except Exception as e:
             print(f"FAISS rebuild warning: {e}")
         
@@ -175,8 +176,8 @@ async def vectorize_text(
     try:
         start_time = time.time()
         
-        # Check if index exists
-        index_info = await db_manager.get_index_info(index_name)
+        # Check if index exists for this user
+        index_info = await db_manager.get_index_info(index_name, current_user["id"])
         if not index_info:
             raise HTTPException(status_code=404, detail=f"Index '{index_name}' not found")
         
@@ -218,12 +219,12 @@ async def vectorize_text(
             documents.append(doc)
         
         # Insert documents into database
-        collection = db_manager.get_collection(index_name)
+        collection = db_manager.get_collection(index_name, current_user["id"])
         result = await collection.insert_many(documents)
         
         # Update FAISS index
         try:
-            faiss_manager.add_to_index(index_name, embeddings, chunks)
+            faiss_manager.add_to_index(index_name, embeddings, chunks, current_user["id"])
         except Exception as e:
             print(f"Warning: Failed to update FAISS index: {e}")
         

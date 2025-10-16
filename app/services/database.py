@@ -61,20 +61,27 @@ class DatabaseManager:
             self.client.close()
             print("Disconnected from MongoDB")
     
-    def get_collection(self, index_name: str) -> AsyncIOMotorCollection:
+    def get_collection(self, index_name: str, user_id: str = None) -> AsyncIOMotorCollection:
         """Get or create a collection for an index."""
-        if index_name not in self._collections:
+        # Create user-specific collection name
+        if user_id:
+            collection_name = f"user_{user_id}_index_{index_name}"
+        else:
             collection_name = f"index_{index_name}"
-            self._collections[index_name] = self.database[collection_name]
+        
+        cache_key = f"{user_id}_{index_name}" if user_id else index_name
+        
+        if cache_key not in self._collections:
+            self._collections[cache_key] = self.database[collection_name]
             
             # Create indexes for efficient querying
-            asyncio.create_task(self._create_indexes(index_name))
+            asyncio.create_task(self._create_indexes(index_name, user_id))
         
-        return self._collections[index_name]
+        return self._collections[cache_key]
     
-    async def _create_indexes(self, index_name: str):
+    async def _create_indexes(self, index_name: str, user_id: str = None):
         """Create necessary indexes for the collection."""
-        collection = self.get_collection(index_name)
+        collection = self.get_collection(index_name, user_id)
         
         # Create text index for content search
         await collection.create_index([("content", "text")])
@@ -87,11 +94,11 @@ class DatabaseManager:
         # Create index for vector similarity (if using MongoDB Atlas Vector Search)
         # await collection.create_index([("embedding", "vectorSearch")])
     
-    async def create_index(self, index_name: str, description: Optional[str] = None) -> IndexResponse:
-        """Create a new index."""
-        collection = self.get_collection(index_name)
+    async def create_index(self, index_name: str, user_id: str, description: Optional[str] = None) -> IndexResponse:
+        """Create a new index for a specific user."""
+        collection = self.get_collection(index_name, user_id)
         
-        # Check if index already exists
+        # Check if index already exists for this user
         existing_count = await collection.count_documents({})
         
         if existing_count > 0:
@@ -100,6 +107,7 @@ class DatabaseManager:
         # Create index metadata document
         index_metadata = {
             "index_name": index_name,
+            "user_id": user_id,
             "description": description,
             "created_at": datetime.utcnow().isoformat(),
             "document_count": 0,
@@ -120,9 +128,9 @@ class DatabaseManager:
             description=description
         )
     
-    async def get_index_info(self, index_name: str) -> Optional[IndexResponse]:
-        """Get information about an index."""
-        collection = self.get_collection(index_name)
+    async def get_index_info(self, index_name: str, user_id: str) -> Optional[IndexResponse]:
+        """Get information about an index for a specific user."""
+        collection = self.get_collection(index_name, user_id)
         
         metadata = await collection.find_one({"_id": "index_metadata"})
         if not metadata:
@@ -137,43 +145,47 @@ class DatabaseManager:
             description=metadata.get("description")
         )
     
-    async def list_indexes(self) -> List[IndexResponse]:
-        """List all available indexes."""
+    async def list_indexes(self, user_id: str) -> List[IndexResponse]:
+        """List all available indexes for a specific user."""
         indexes = []
         
         # Get all collections in the database
         collections = await self.database.list_collection_names()
         
-        for collection_name in collections:
-            if collection_name.startswith("index_"):
-                index_name = collection_name.replace("index_", "", 1)
-                index_info = await self.get_index_info(index_name)
-                if index_info:
-                    indexes.append(index_info)
+        # Filter collections for this specific user
+        user_collections = [col for col in collections if col.startswith(f"user_{user_id}_index_")]
+        
+        for collection_name in user_collections:
+            index_name = collection_name.replace(f"user_{user_id}_index_", "", 1)
+            index_info = await self.get_index_info(index_name, user_id)
+            if index_info:
+                indexes.append(index_info)
         
         return indexes
     
-    async def delete_index(self, index_name: str) -> bool:
-        """Delete an index and all its documents."""
-        collection = self.get_collection(index_name)
+    async def delete_index(self, index_name: str, user_id: str) -> bool:
+        """Delete an index and all its documents for a specific user."""
+        collection = self.get_collection(index_name, user_id)
         
         # Drop the entire collection
         await collection.drop()
         
         # Remove from cached collections
-        if index_name in self._collections:
-            del self._collections[index_name]
+        cache_key = f"{user_id}_{index_name}"
+        if cache_key in self._collections:
+            del self._collections[cache_key]
         
         return True
     
     async def insert_document_chunks(
         self, 
         index_name: str, 
+        user_id: str,
         filename: str, 
         chunks: List[Dict[str, Any]]
     ) -> int:
-        """Insert document chunks into the index."""
-        collection = self.get_collection(index_name)
+        """Insert document chunks into the index for a specific user."""
+        collection = self.get_collection(index_name, user_id)
         
         # Prepare documents for insertion
         documents = []
@@ -206,12 +218,13 @@ class DatabaseManager:
     async def search_similar_chunks(
         self, 
         index_name: str, 
+        user_id: str,
         query_embedding: List[float], 
         top_k: int = 5,
         threshold: Optional[float] = None
     ) -> List[SimilarityResult]:
-        """Search for similar chunks using vector similarity."""
-        collection = self.get_collection(index_name)
+        """Search for similar chunks using vector similarity for a specific user."""
+        collection = self.get_collection(index_name, user_id)
         
         # Get all documents with embeddings
         cursor = collection.find({"embedding": {"$exists": True}})
@@ -249,11 +262,12 @@ class DatabaseManager:
     async def search_text(
         self, 
         index_name: str, 
+        user_id: str,
         query: str, 
         top_k: int = 5
     ) -> List[SimilarityResult]:
-        """Search for chunks using text search."""
-        collection = self.get_collection(index_name)
+        """Search for chunks using text search for a specific user."""
+        collection = self.get_collection(index_name, user_id)
         
         # Perform text search
         cursor = collection.find(
@@ -274,9 +288,9 @@ class DatabaseManager:
         
         return results
     
-    async def get_document_stats(self, index_name: str) -> Dict[str, Any]:
-        """Get statistics about documents in an index."""
-        collection = self.get_collection(index_name)
+    async def get_document_stats(self, index_name: str, user_id: str) -> Dict[str, Any]:
+        """Get statistics about documents in an index for a specific user."""
+        collection = self.get_collection(index_name, user_id)
         
         # Count documents
         total_docs = await collection.count_documents({"content": {"$exists": True}})

@@ -24,6 +24,7 @@ async def create_index(
     try:
         result = await db_manager.create_index(
             index_name=index_data.index_name,
+            user_id=current_user["id"],
             description=index_data.description
         )
         return result
@@ -39,9 +40,9 @@ async def list_indexes(
     _: None = Depends(verify_mongodb_connection),
     current_user: dict = require_auth()
 ):
-    """List all available indexes."""
+    """List all available indexes for the current user."""
     try:
-        return await db_manager.list_indexes()
+        return await db_manager.list_indexes(current_user["id"])
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -55,7 +56,7 @@ async def get_index_info(
 ):
     """Get information about a specific index."""
     try:
-        result = await db_manager.get_index_info(index_name)
+        result = await db_manager.get_index_info(index_name, current_user["id"])
         if not result:
             raise HTTPException(status_code=404, detail=f"Index '{index_name}' not found")
         return result
@@ -74,7 +75,7 @@ async def delete_index(
 ):
     """Delete an index and all its documents."""
     try:
-        await db_manager.delete_index(index_name)
+        await db_manager.delete_index(index_name, current_user["id"])
         return {"message": f"Index '{index_name}' deleted successfully"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

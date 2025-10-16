@@ -22,9 +22,13 @@ class FaissIndexManager:
         self._metas: Dict[str, Dict[int, Dict[str, Any]]] = {}
         pathlib.Path(self.base_dir).mkdir(parents=True, exist_ok=True)
 
-    def _index_paths(self, index_name: str) -> Tuple[str, str]:
-        index_path = os.path.join(self.base_dir, f"{index_name}.faiss")
-        meta_path = os.path.join(self.base_dir, f"{index_name}.meta.json")
+    def _index_paths(self, index_name: str, user_id: str = None) -> Tuple[str, str]:
+        if user_id:
+            index_path = os.path.join(self.base_dir, f"user_{user_id}_{index_name}.faiss")
+            meta_path = os.path.join(self.base_dir, f"user_{user_id}_{index_name}.meta.json")
+        else:
+            index_path = os.path.join(self.base_dir, f"{index_name}.faiss")
+            meta_path = os.path.join(self.base_dir, f"{index_name}.meta.json")
         return index_path, meta_path
 
     def _create_index(self, use_ivf: bool = False, nlist: int = 1024) -> faiss.Index:
@@ -35,9 +39,9 @@ class FaissIndexManager:
             index = faiss.IndexFlatIP(self.dimension)
         return index
 
-    def load(self, index_name: str) -> None:
+    def load(self, index_name: str, user_id: str = None) -> None:
         """Load an index and metadata from disk if present; else create new."""
-        index_path, meta_path = self._index_paths(index_name)
+        index_path, meta_path = self._index_paths(index_name, user_id)
         if os.path.exists(index_path):
             # Load existing index directly as IDMap (it should already be wrapped)
             try:
@@ -72,19 +76,19 @@ class FaissIndexManager:
         else:
             self._metas[index_name] = {}
 
-    def save(self, index_name: str) -> None:
+    def save(self, index_name: str, user_id: str = None) -> None:
         """Persist index and metadata to disk."""
         if index_name not in self._id_maps:
             return
-        index_path, meta_path = self._index_paths(index_name)
+        index_path, meta_path = self._index_paths(index_name, user_id)
         # Save the IDMap (not the raw index)
         faiss.write_index(self._id_maps[index_name], index_path)
         with open(meta_path, "w", encoding="utf-8") as f:
             json.dump({str(k): v for k, v in self._metas[index_name].items()}, f)
 
-    def ensure_loaded(self, index_name: str) -> None:
+    def ensure_loaded(self, index_name: str, user_id: str = None) -> None:
         if index_name not in self._indexes:
-            self.load(index_name)
+            self.load(index_name, user_id)
     
     def cleanup_corrupted_files(self, index_name: str) -> None:
         """Remove corrupted FAISS files and start fresh."""
@@ -122,7 +126,7 @@ class FaissIndexManager:
         if os.path.exists(meta_path):
             os.remove(meta_path)
 
-    def add(self, index_name: str, embeddings: List[List[float]], metas: List[Dict[str, Any]]) -> int:
+    def add(self, index_name: str, embeddings: List[List[float]], metas: List[Dict[str, Any]], user_id: str = None) -> int:
         """Add vectors with metadata; returns number added.
         Assigns int64 ids; stores metadata keyed by id.
         """
@@ -141,7 +145,7 @@ class FaissIndexManager:
             self._metas[index_name][_id] = metas[i] if i < len(metas) else {}
         return vectors.shape[0]
 
-    def search(self, index_name: str, query_embedding: List[float], top_k: int = 5) -> List[Dict[str, Any]]:
+    def search(self, index_name: str, query_embedding: List[float], top_k: int = 5, user_id: str = None) -> List[Dict[str, Any]]:
         """Search nearest neighbors; returns list of {id, score, meta}."""
         try:
             self.ensure_loaded(index_name)
@@ -163,7 +167,7 @@ class FaissIndexManager:
             self.cleanup_corrupted_files(index_name)
             return []
 
-    def rebuild_from(self, index_name: str, embeddings: List[List[float]], metas: List[Dict[str, Any]], use_ivf: bool = False, nlist: int = 1024) -> int:
+    def rebuild_from(self, index_name: str, embeddings: List[List[float]], metas: List[Dict[str, Any]], use_ivf: bool = False, nlist: int = 1024, user_id: str = None) -> int:
         """Rebuild entire index from given vectors and metadata."""
         self.reset(index_name, use_ivf=use_ivf, nlist=nlist)
         count = self.add(index_name, embeddings, metas)

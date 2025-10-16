@@ -25,7 +25,7 @@ async def search_similar(
     try:
         # Try FAISS first
         query_embedding = await embedding_service.get_embedding(request.query)
-        faiss_results = faiss_manager.search(request.index_name, query_embedding, top_k=request.top_k)
+        faiss_results = faiss_manager.search(request.index_name, query_embedding, top_k=request.top_k, user_id=current_user["id"])
         
         results = []
         if faiss_results:
@@ -48,6 +48,7 @@ async def search_similar(
             print(f"FAISS returned no results for {request.index_name}, falling back to MongoDB")
             mongo_results = await db_manager.search_similar_chunks(
                 index_name=request.index_name,
+                user_id=current_user["id"],
                 query_embedding=query_embedding,
                 top_k=request.top_k,
                 threshold=request.threshold

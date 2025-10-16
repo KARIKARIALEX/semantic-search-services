@@ -19,7 +19,7 @@ async def get_index_stats(
 ):
     """Get statistics about an index."""
     try:
-        stats = await db_manager.get_document_stats(index_name)
+        stats = await db_manager.get_document_stats(index_name, current_user["id"])
         return {
             "index_name": index_name,
             **stats
