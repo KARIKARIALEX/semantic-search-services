@@ -21,9 +21,22 @@ async def chat_completion(
 ):
     """Generate a response using RAG."""
     try:
-        return await rag_service.generate_response(request)
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Generating RAG response for user: {user_id}, index: {request.index_name}")
+        
+        return await rag_service.generate_response(request, user_id)
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error in chat completion: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate response: {str(e)}")
 
 
 @router.post("/answer")
@@ -38,13 +51,27 @@ async def answer_question(
 ):
     """Answer a question with source information."""
     try:
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Answering question for user: {user_id}, index: {index_name}")
+        
         return await rag_service.answer_question_with_sources(
             question=question,
             index_name=index_name,
+            user_id=user_id,
             include_sources=include_sources
         )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error answering question: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to answer question: {str(e)}")
 
 
 @router.post("/summarize/{index_name}")
@@ -58,14 +85,27 @@ async def summarize_index(
 ):
     """Generate a summary of documents in an index."""
     try:
-        summary = await rag_service.generate_summary(index_name, query)
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Generating summary for user: {user_id}, index: {index_name}")
+        
+        summary = await rag_service.generate_summary(index_name, user_id, query)
         return {
             "index_name": index_name,
             "query": query,
             "summary": summary
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error generating summary: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate summary: {str(e)}")
 
 
 @router.post("/questions/{index_name}")
@@ -79,11 +119,24 @@ async def generate_questions(
 ):
     """Generate sample questions based on documents in an index."""
     try:
-        questions = await rag_service.generate_questions(index_name, num_questions)
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Generating questions for user: {user_id}, index: {index_name}")
+        
+        questions = await rag_service.generate_questions(index_name, user_id, num_questions)
         return {
             "index_name": index_name,
             "num_questions": len(questions),
             "questions": questions
         }
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"Error generating questions: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to generate questions: {str(e)}")

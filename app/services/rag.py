@@ -20,13 +20,13 @@ class RAGService:
         self.embedding_service = embedding_service
         self.similarity_service = similarity_service
     
-    async def generate_response(self, request: ChatRequest) -> ChatResponse:
+    async def generate_response(self, request: ChatRequest, user_id: str) -> ChatResponse:
         """Generate a response using RAG."""
         start_time = time.time()
         
         try:
             # Step 1: Retrieve relevant documents
-            relevant_docs = await self._retrieve_relevant_documents(request)
+            relevant_docs = await self._retrieve_relevant_documents(request, user_id)
             
             # Step 2: Prepare context for the LLM
             context = self._prepare_context(relevant_docs)
@@ -49,7 +49,7 @@ class RAGService:
         except Exception as e:
             raise Exception(f"Error generating RAG response: {str(e)}")
     
-    async def _retrieve_relevant_documents(self, request: ChatRequest) -> List[SimilarityResult]:
+    async def _retrieve_relevant_documents(self, request: ChatRequest, user_id: str) -> List[SimilarityResult]:
         """Retrieve relevant documents for the query."""
         query_embedding = await self.embedding_service.get_embedding(request.query)
         
@@ -75,6 +75,7 @@ class RAGService:
             print(f"FAISS returned no results for {request.index_name}, falling back to MongoDB")
             return await db_manager.search_similar_chunks(
                 index_name=request.index_name,
+                user_id=user_id,
                 query_embedding=query_embedding,
                 top_k=request.top_k
             )
@@ -159,6 +160,7 @@ Please provide a comprehensive answer based on the context provided. If the ques
     async def generate_summary(
         self, 
         index_name: str, 
+        user_id: str,
         query: Optional[str] = None
     ) -> str:
         """Generate a summary of documents in an index."""
@@ -172,7 +174,7 @@ Please provide a comprehensive answer based on the context provided. If the ques
                 index_name=index_name,
                 max_tokens=300
             )
-            response = await self.generate_response(request)
+            response = await self.generate_response(request, user_id)
             return response.response
         else:
             # Generate general summary
@@ -181,12 +183,13 @@ Please provide a comprehensive answer based on the context provided. If the ques
                 index_name=index_name,
                 max_tokens=50
             )
-            response = await self.generate_response(request)
+            response = await self.generate_response(request, user_id)
             return response.response
     
     async def generate_questions(
         self, 
         index_name: str, 
+        user_id: str,
         num_questions: int = 5
     ) -> List[str]:
         """Generate sample questions based on the documents in an index."""
@@ -196,7 +199,7 @@ Please provide a comprehensive answer based on the context provided. If the ques
             max_tokens=200
         )
         
-        response = await self.generate_response(request)
+        response = await self.generate_response(request, user_id)
         questions = [q.strip() for q in response.response.split('\n') if q.strip()]
         
         return questions[:num_questions]
@@ -205,6 +208,7 @@ Please provide a comprehensive answer based on the context provided. If the ques
         self, 
         question: str, 
         index_name: str, 
+        user_id: str,
         include_sources: bool = True
     ) -> Dict[str, Any]:
         """Answer a question and include source information."""
@@ -214,7 +218,7 @@ Please provide a comprehensive answer based on the context provided. If the ques
             top_k=10  # Get more sources for better context
         )
         
-        response = await self.generate_response(request)
+        response = await self.generate_response(request, user_id)
         
         result = {
             "question": question,

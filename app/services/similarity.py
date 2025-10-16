@@ -17,7 +17,8 @@ class SimilarityService:
     
     async def search_similar_documents(
         self, 
-        request: SimilarityRequest
+        request: SimilarityRequest,
+        user_id: str
     ) -> List[SimilarityResult]:
         """Search for similar documents using vector similarity."""
         # Get query embedding
@@ -26,6 +27,7 @@ class SimilarityService:
         # Search in the specified index
         results = await db_manager.search_similar_chunks(
             index_name=request.index_name,
+            user_id=user_id,
             query_embedding=query_embedding,
             top_k=request.top_k,
             threshold=request.threshold
