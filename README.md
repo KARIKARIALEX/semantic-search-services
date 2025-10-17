@@ -4,13 +4,13 @@ A comprehensive FastAPI-based Retrieval-Augmented Generation (RAG) system that i
 
 ## Features
 
-- **Document Processing**: Upload and parse PDF, DOCX, PPTX, Excel (XLSX/XLS), and text files
+- **Document Processing**: Upload and parse PDF, DOCX, PPTX, Excel (XLSX/XLS), CSV, and text files
 - **Vector Storage**: Store document embeddings in MongoDB for efficient similarity search
 - **Multiple Similarity Metrics**: Cosine similarity, Euclidean distance, and dot product
 - **RAG Implementation**: Retrieve relevant documents and generate responses using OpenAI
 - **Index Management**: Create and manage multiple document indexes
 - **Real-time Chat**: Interactive question-answering with source attribution
-- **File Format Support**: PDF, DOCX, PPTX, Excel (XLSX/XLS), TXT, and Markdown files
+- **File Format Support**: PDF, DOCX, PPTX, Excel (XLSX/XLS), CSV, TXT, and Markdown files
 
 ## Quick Start
 
@@ -54,7 +54,7 @@ A comprehensive FastAPI-based Retrieval-Augmented Generation (RAG) system that i
 
    # File Upload Configuration
    MAX_FILE_SIZE=10485760  # 10MB
-   ALLOWED_FILE_TYPES=pdf,docx,pptx,xlsx,xls,txt,md
+   ALLOWED_FILE_TYPES=pdf,docx,pptx,xlsx,xls,csv,txt,md
 
    # Vector Configuration
    VECTOR_DIMENSION=1536
@@ -176,6 +176,11 @@ curl -X POST "http://127.0.0.1:8000/api/v1/documents/upload/research_papers" \
 curl -X POST "http://127.0.0.1:8000/api/v1/documents/upload/research_papers" \
      -H "Authorization: Bearer $TOKEN" \
      -F "file=@data.xlsx"
+
+# Upload a CSV file
+curl -X POST "http://127.0.0.1:8000/api/v1/documents/upload/research_papers" \
+     -H "Authorization: Bearer $TOKEN" \
+     -F "file=@data.csv"
 ```
 
 ### 4. Search for Similar Documents

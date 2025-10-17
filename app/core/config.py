@@ -26,7 +26,7 @@ class Settings:
 
         # Files
         self.max_file_size: int = int(os.getenv("MAX_FILE_SIZE", "10485760"))
-        self.allowed_file_types: List[str] = [p for p in os.getenv("ALLOWED_FILE_TYPES", "pdf,docx,pptx,xlsx,xls,txt,md").split(",") if p]
+        self.allowed_file_types: List[str] = [p for p in os.getenv("ALLOWED_FILE_TYPES", "pdf,docx,pptx,xlsx,xls,csv,txt,md").split(",") if p]
 
         # Vectors
         self.vector_dimension: int = int(os.getenv("VECTOR_DIMENSION", "1536"))

@@ -11,6 +11,7 @@ import fitz  # PyMuPDF for PDF
 from docx import Document  # python-docx for DOCX
 from pptx import Presentation  # python-pptx for PPTX
 from openpyxl import load_workbook  # openpyxl for Excel
+import csv  # Built-in CSV parser
 import tiktoken
 
 from app.core.config import settings
@@ -66,6 +67,8 @@ class FileParser:
             text = await self._parse_pptx(content)
         elif file_extension in ['xlsx', 'xls']:
             text = await self._parse_excel(content)
+        elif file_extension == 'csv':
+            text = await self._parse_csv(content)
         elif file_extension in ['txt', 'md']:
             text = await self._parse_text(content)
         else:
@@ -195,6 +198,66 @@ class FileParser:
                 detail=f"Error parsing Excel file: {str(e)}"
             )
     
+    async def _parse_csv(self, content: bytes) -> str:
+        """Parse CSV file content."""
+        try:
+            # Decode the content to string
+            try:
+                text_content = content.decode('utf-8')
+            except UnicodeDecodeError:
+                # Try with different encodings
+                try:
+                    text_content = content.decode('latin-1')
+                except UnicodeDecodeError:
+                    text_content = content.decode('utf-8', errors='ignore')
+            
+            # Create a StringIO object to read the CSV
+            csv_reader = csv.reader(io.StringIO(text_content))
+            rows = list(csv_reader)
+            
+            if not rows:
+                return ""
+            
+            text_parts = []
+            
+            # Check if first row looks like headers
+            has_headers = False
+            if len(rows) > 1:
+                # Simple heuristic: if first row contains mostly non-numeric values, treat as headers
+                first_row = rows[0]
+                non_numeric_count = sum(1 for cell in first_row if not cell.replace('.', '').replace('-', '').isdigit())
+                has_headers = non_numeric_count > len(first_row) / 2
+            
+            # Process rows
+            for i, row in enumerate(rows):
+                if not row or all(not cell.strip() for cell in row):
+                    continue  # Skip empty rows
+                
+                if has_headers and i == 0:
+                    # Format header row
+                    text_parts.append(f"Headers: {' | '.join(cell.strip() for cell in row if cell.strip())}")
+                else:
+                    # Format data row
+                    row_data = []
+                    for cell in row:
+                        cell_value = cell.strip()
+                        if cell_value:
+                            row_data.append(cell_value)
+                    
+                    if row_data:
+                        if has_headers:
+                            text_parts.append(f"Row {i}: {' | '.join(row_data)}")
+                        else:
+                            text_parts.append(f"Row {i + 1}: {' | '.join(row_data)}")
+            
+            return "\n".join(text_parts)
+        
+        except Exception as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Error parsing CSV file: {str(e)}"
+            )
+    
     async def _parse_text(self, content: bytes) -> str:
         """Parse text file content."""
         try:
@@ -320,6 +383,14 @@ class FileParser:
             "is_allowed": file_extension in self.allowed_types,
             "max_size_allowed": self.max_file_size
         }
+    
+    async def test_csv_parsing(self, csv_content: str) -> str:
+        """Test CSV parsing with sample content."""
+        try:
+            content_bytes = csv_content.encode('utf-8')
+            return await self._parse_csv(content_bytes)
+        except Exception as e:
+            return f"Error parsing CSV: {str(e)}"
 
 
 # Global file parser instance
