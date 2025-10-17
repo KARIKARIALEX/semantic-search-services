@@ -43,12 +43,12 @@ async def upload_file(
             original_allowed_types = file_parser.allowed_types.copy()
             file_parser.allowed_types.extend(['xlsx', 'xls', 'csv'])
             try:
-                chunks = await file_parser.parse_file(file)
+                chunks = await file_parser.parse_file(file, index_name, current_user["id"])
             finally:
                 # Restore original allowed types
                 file_parser.allowed_types = original_allowed_types
         else:
-            chunks = await file_parser.parse_file(file)
+            chunks = await file_parser.parse_file(file, index_name, current_user["id"])
         
         if not chunks:
             raise HTTPException(status_code=400, detail="No content extracted from file")
@@ -71,7 +71,9 @@ async def upload_file(
                 {
                     "content": c["content"],
                     "metadata": c.get("metadata", {}),
-                    "chunk_index": c.get("chunk_index", 0)
+                    "chunk_index": c.get("chunk_index", 0),
+                    "image_url": c.get("image_url"),
+                    "is_image": c.get("is_image", False)
                 }
                 for c in vectorized_chunks if c.get("embedding")
             ]

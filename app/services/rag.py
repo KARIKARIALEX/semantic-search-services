@@ -38,12 +38,19 @@ class RAGService:
             
             processing_time = time.time() - start_time
             
+            # Extract image URLs from sources
+            images = []
+            for source in relevant_docs:
+                if source.is_image and source.image_url:
+                    images.append(source.image_url)
+            
             return ChatResponse(
                 query=request.query,
                 response=response,
                 sources=relevant_docs,
                 tokens_used=tokens_used,
-                processing_time=processing_time
+                processing_time=processing_time,
+                images=images
             )
         
         except Exception as e:
@@ -66,7 +73,9 @@ class RAGService:
                         content=meta.get("content", ""),
                         similarity_score=r.get("score", 0.0),
                         metadata=meta.get("metadata", {}),
-                        chunk_index=meta.get("chunk_index", 0)
+                        chunk_index=meta.get("chunk_index", 0),
+                        image_url=meta.get("image_url"),
+                        is_image=meta.get("is_image", False)
                     )
                 )
             return results

@@ -32,6 +32,8 @@ class DocumentChunk(BaseModel):
     content: str = Field(..., description="Text content of the chunk")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Metadata for the chunk")
     chunk_index: int = Field(..., description="Index of the chunk in the document")
+    image_url: Optional[str] = Field(None, description="URL to the image if this chunk is from an image")
+    is_image: bool = Field(False, description="Whether this chunk is from an image file")
 
 
 class DocumentUpload(BaseModel):
@@ -58,6 +60,8 @@ class SimilarityResult(BaseModel):
     similarity_score: float
     metadata: Dict[str, Any]
     chunk_index: int
+    image_url: Optional[str] = Field(None, description="URL to the image if this result is from an image")
+    is_image: bool = Field(False, description="Whether this result is from an image file")
 
 
 class SimilarityResponse(BaseModel):
@@ -85,6 +89,7 @@ class ChatResponse(BaseModel):
     sources: List[SimilarityResult]
     tokens_used: int
     processing_time: float
+    images: List[str] = Field(default_factory=list, description="List of image URLs found in the response")
 
 
 class VectorizeRequest(BaseModel):

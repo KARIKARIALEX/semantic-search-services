@@ -16,6 +16,7 @@ import tiktoken
 
 from app.core.config import settings
 from app.models.models import DocumentChunk
+from app.services.image_processor import image_processor
 
 
 class FileParser:
@@ -49,13 +50,23 @@ class FileParser:
         """Extract file extension from filename."""
         return filename.lower().split('.')[-1] if '.' in filename else ''
     
-    async def parse_file(self, file: UploadFile) -> List[DocumentChunk]:
+    async def parse_file(self, file: UploadFile, index_name: str = None, user_id: str = None) -> List[DocumentChunk]:
         """Parse uploaded file and extract text chunks."""
         await self.validate_file(file)
         
         file_extension = self._get_file_extension(file.filename)
         
-        # Read file content
+        # Check if it's an image file
+        image_extensions = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'tiff', 'webp']
+        if file_extension in image_extensions:
+            if not index_name or not user_id:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Index name and user ID are required for image processing"
+                )
+            return await image_processor.process_image(file, index_name, user_id)
+        
+        # Read file content for non-image files
         content = await file.read()
         
         # Parse based on file type

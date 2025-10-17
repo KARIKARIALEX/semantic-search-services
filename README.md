@@ -4,13 +4,14 @@ A comprehensive FastAPI-based Retrieval-Augmented Generation (RAG) system that i
 
 ## Features
 
-- **Document Processing**: Upload and parse PDF, DOCX, PPTX, Excel (XLSX/XLS), CSV, and text files
-- **Vector Storage**: Store document embeddings in MongoDB for efficient similarity search
+- **Document Processing**: Upload and parse PDF, DOCX, PPTX, Excel (XLSX/XLS), CSV, text files, and images
+- **Image Processing**: OCR text extraction from images (JPG, PNG, GIF, BMP, TIFF, WebP)
+- **Vector Storage**: Store document and image embeddings in MongoDB for efficient similarity search
 - **Multiple Similarity Metrics**: Cosine similarity, Euclidean distance, and dot product
 - **RAG Implementation**: Retrieve relevant documents and generate responses using OpenAI
 - **Index Management**: Create and manage multiple document indexes
-- **Real-time Chat**: Interactive question-answering with source attribution
-- **File Format Support**: PDF, DOCX, PPTX, Excel (XLSX/XLS), CSV, TXT, and Markdown files
+- **Real-time Chat**: Interactive question-answering with source attribution and image display
+- **File Format Support**: PDF, DOCX, PPTX, Excel (XLSX/XLS), CSV, TXT, Markdown, and image files
 
 ## Quick Start
 
@@ -54,7 +55,12 @@ A comprehensive FastAPI-based Retrieval-Augmented Generation (RAG) system that i
 
    # File Upload Configuration
    MAX_FILE_SIZE=10485760  # 10MB
-   ALLOWED_FILE_TYPES=pdf,docx,pptx,xlsx,xls,csv,txt,md
+   ALLOWED_FILE_TYPES=pdf,docx,pptx,xlsx,xls,csv,txt,md,jpg,jpeg,png,gif,bmp,tiff,webp
+   
+   # Image Processing Configuration
+   MAX_IMAGE_SIZE=20971520  # 20MB for images
+   IMAGE_STORAGE_PATH=uploaded_images
+   ENABLE_OCR=true
 
    # Vector Configuration
    VECTOR_DIMENSION=1536
@@ -65,17 +71,54 @@ A comprehensive FastAPI-based Retrieval-Augmented Generation (RAG) system that i
    BACKEND_URL=https://services-backend-635062712814.europe-west1.run.app
    ```
 
-4. **Start MongoDB** (if running locally):
+4. **Install Tesseract OCR** (for image text extraction):
+   - **Ubuntu/Debian**: `sudo apt-get install tesseract-ocr`
+   - **macOS**: `brew install tesseract`
+   - **Windows**: Download from [GitHub](https://github.com/UB-Mannheim/tesseract/wiki)
+
+5. **Start MongoDB** (if running locally):
    ```bash
    mongod
    ```
 
-5. **Run the application**:
+6. **Run the application**:
    ```bash
    python main.py
    ```
 
 The API will be available at `http://127.0.0.1:8000`
+
+## Image Processing Features
+
+The system now supports image upload and processing with the following capabilities:
+
+### Supported Image Formats
+- **JPG/JPEG**: Standard photo format
+- **PNG**: Lossless image format with transparency
+- **GIF**: Animated and static images
+- **BMP**: Bitmap images
+- **TIFF**: High-quality images
+- **WebP**: Modern web image format
+
+### Image Processing Features
+- **OCR Text Extraction**: Automatically extracts text from images using Tesseract OCR
+- **Image Metadata**: Extracts EXIF data, dimensions, and file information
+- **Image Storage**: Secure storage with user-based access control
+- **Image Serving**: Direct access to uploaded images via API endpoints
+- **Vector Search**: Images are vectorized and searchable through the same interface as documents
+
+### Image Upload Example
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/documents/upload/my_index" \
+     -H "Authorization: Bearer YOUR_TOKEN" \
+     -F "file=@/path/to/your/image.jpg"
+```
+
+### Image Access
+Uploaded images are accessible via:
+```
+GET /api/v1/images/{user_id}/{index_name}/{filename}
+```
 
 ## API Documentation
 

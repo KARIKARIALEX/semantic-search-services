@@ -26,7 +26,12 @@ class Settings:
 
         # Files
         self.max_file_size: int = int(os.getenv("MAX_FILE_SIZE", "10485760"))
-        self.allowed_file_types: List[str] = [p for p in os.getenv("ALLOWED_FILE_TYPES", "pdf,docx,pptx,xlsx,xls,csv,txt,md").split(",") if p]
+        self.allowed_file_types: List[str] = [p for p in os.getenv("ALLOWED_FILE_TYPES", "pdf,docx,pptx,xlsx,xls,csv,txt,md,jpg,jpeg,png,gif,bmp,tiff,webp").split(",") if p]
+        
+        # Image processing
+        self.max_image_size: int = int(os.getenv("MAX_IMAGE_SIZE", "20971520"))  # 20MB for images
+        self.image_storage_path: str = os.getenv("IMAGE_STORAGE_PATH", "uploaded_images")
+        self.enable_ocr: bool = os.getenv("ENABLE_OCR", "true").lower() in ("1", "true", "yes", "on")
 
         # Vectors
         self.vector_dimension: int = int(os.getenv("VECTOR_DIMENSION", "1536"))

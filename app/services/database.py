@@ -251,7 +251,9 @@ class DatabaseManager:
                         "content": doc["content"],
                         "similarity_score": float(similarity),
                         "metadata": doc["metadata"],
-                        "chunk_index": doc["chunk_index"]
+                        "chunk_index": doc["chunk_index"],
+                        "image_url": doc.get("image_url"),
+                        "is_image": doc.get("is_image", False)
                     })
         
         # Sort by similarity score and return top_k
