@@ -36,7 +36,19 @@ async def upload_file(
             raise HTTPException(status_code=404, detail=f"Index '{index_name}' not found")
         
         # Parse the file
-        chunks = await file_parser.parse_file(file)
+        # Temporary workaround: Check if it's an Excel file and allow it
+        file_extension = file.filename.lower().split('.')[-1] if '.' in file.filename else ''
+        if file_extension in ['xlsx', 'xls', 'csv']:
+            # Temporarily add these types to allowed types for this request
+            original_allowed_types = file_parser.allowed_types.copy()
+            file_parser.allowed_types.extend(['xlsx', 'xls', 'csv'])
+            try:
+                chunks = await file_parser.parse_file(file)
+            finally:
+                # Restore original allowed types
+                file_parser.allowed_types = original_allowed_types
+        else:
+            chunks = await file_parser.parse_file(file)
         
         if not chunks:
             raise HTTPException(status_code=400, detail="No content extracted from file")

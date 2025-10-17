@@ -1,5 +1,6 @@
 """System health and status endpoints."""
 
+import os
 from datetime import datetime
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -47,3 +48,17 @@ async def health_check(settings: Settings = Depends(get_settings)):
             "openai": openai_status
         }
     )
+
+
+@router.get("/config")
+async def get_config(settings: Settings = Depends(get_settings)):
+    """Get current server configuration (for debugging)."""
+    return {
+        "allowed_file_types": settings.allowed_file_types,
+        "max_file_size": settings.max_file_size,
+        "app_version": settings.app_version,
+        "debug": settings.debug,
+        "environment_vars": {
+            "ALLOWED_FILE_TYPES": os.getenv("ALLOWED_FILE_TYPES", "not set")
+        }
+    }
