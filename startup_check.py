@@ -52,10 +52,12 @@ def check_environment():
     """Check environment variables."""
     print("\n🌍 Checking environment...")
     
-    # For Cloud Run, make these optional to allow graceful degradation
-    optional_env = [
+    required_env = [
         "MONGODB_URL",
-        "OPENAI_API_KEY",
+        "OPENAI_API_KEY"
+    ]
+    
+    optional_env = [
         "PORT",
         "APP_NAME",
         "APP_VERSION"
@@ -63,11 +65,18 @@ def check_environment():
     
     missing_env = []
     
+    for env_var in required_env:
+        if os.getenv(env_var):
+            print(f"  ✅ {env_var}")
+        else:
+            print(f"  ❌ {env_var} (required)")
+            missing_env.append(env_var)
+    
     for env_var in optional_env:
         if os.getenv(env_var):
             print(f"  ✅ {env_var}")
         else:
-            print(f"  ⚠️  {env_var} (optional - service will run with limited functionality)")
+            print(f"  ⚠️  {env_var} (optional)")
     
     return missing_env
 
@@ -107,21 +116,23 @@ def main():
     # Summary
     print("\n📊 Summary:")
     
-    if not failed_imports and not failed_app_imports:
-        print("  🎉 Core checks passed! Ready to start.")
-        if missing_env:
-            print("  ⚠️  Some optional environment variables are missing, but service will start with limited functionality.")
+    if not failed_imports and not missing_env and not failed_app_imports:
+        print("  🎉 All checks passed! Ready to start.")
         return 0
     else:
-        print("  ❌ Critical issues found:")
+        print("  ❌ Issues found:")
         if failed_imports:
             print(f"    - Missing required modules: {', '.join(failed_imports)}")
+        if missing_env:
+            print(f"    - Missing environment variables: {', '.join(missing_env)}")
         if failed_app_imports:
             print(f"    - Failed app imports: {', '.join(failed_app_imports)}")
         
         print("\n💡 To fix:")
         if failed_imports:
             print("    pip install -r requirements.txt")
+        if missing_env:
+            print("    Set the required environment variables")
         if failed_app_imports:
             print("    Check your app module structure")
         
