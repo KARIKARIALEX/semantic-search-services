@@ -29,5 +29,6 @@ ENV PORT=8080
 # The FastAPI app is in main:app
 EXPOSE 8080
 
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
+# Add startup check and run with proper configuration
+CMD ["sh", "-c", "python startup_check.py && python -m uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1 --timeout-keep-alive 30"]
 

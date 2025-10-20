@@ -19,12 +19,23 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager."""
     # Startup
     print("Starting up RAG system...")
-    try:
-        await db_manager.connect()
-        print("RAG system started successfully!")
-    except Exception as e:
-        print(f"Failed to start RAG system: {e}")
-        raise
+    
+    # Check required environment variables
+    if not settings.mongodb_url:
+        print("WARNING: MONGODB_URL not set. Database features will be disabled.")
+    if not settings.openai_api_key:
+        print("WARNING: OPENAI_API_KEY not set. AI features will be disabled.")
+    
+    # Only connect to database if URL is provided
+    if settings.mongodb_url:
+        try:
+            await db_manager.connect()
+            print("RAG system started successfully!")
+        except Exception as e:
+            print(f"Failed to connect to database: {e}")
+            print("Continuing without database connection...")
+    else:
+        print("Skipping database connection (no MONGODB_URL provided)")
     
     yield
     
@@ -70,6 +81,11 @@ def create_app() -> FastAPI:
     async def root():
         return RedirectResponse(url="/docs")
     
+    # Health check endpoint for Cloud Run
+    @app.get("/health")
+    async def health_check():
+        return {"status": "healthy", "message": "Service is running"}
+    
     return app
 
 
@@ -80,4 +96,4 @@ app = create_app()
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
