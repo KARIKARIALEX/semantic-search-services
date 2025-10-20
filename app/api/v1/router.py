@@ -10,6 +10,8 @@ from app.api.v1.search import router as search_router
 from app.api.v1.chat import router as chat_router
 from app.api.v1.stats import router as stats_router
 from app.api.v1.images import router as images_router
+from app.api.v1.telegram_bots import router as telegram_bots_router
+from app.api.v1.webhook import router as webhook_router
 
 # Create main API router
 api_router = APIRouter(prefix="/api/v1")
@@ -23,3 +25,5 @@ api_router.include_router(search_router)
 api_router.include_router(chat_router)
 api_router.include_router(stats_router)
 api_router.include_router(images_router)
+api_router.include_router(telegram_bots_router)
+api_router.include_router(webhook_router)

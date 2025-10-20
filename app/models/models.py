@@ -138,3 +138,51 @@ class HealthResponse(BaseModel):
     timestamp: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
     services: Dict[str, str]
 
+
+# Telegram Bot Models
+class TelegramBotCreate(BaseModel):
+    """Model for creating a new Telegram bot."""
+    bot_token: str = Field(..., description="Telegram bot token")
+    bot_name: str = Field(..., description="Name for the bot")
+    index_name: str = Field(..., description="Index to use for RAG queries")
+    webhook_url: Optional[str] = Field(None, description="Webhook URL for the bot")
+    description: Optional[str] = Field(None, description="Description of the bot")
+
+
+class TelegramBotResponse(BaseModel):
+    """Response model for Telegram bot operations."""
+    bot_id: str
+    bot_name: str
+    bot_username: str
+    index_name: str
+    is_active: bool
+    created_at: str
+    webhook_url: Optional[str] = None
+    description: Optional[str] = None
+
+
+class TelegramBotUpdate(BaseModel):
+    """Model for updating a Telegram bot."""
+    bot_name: Optional[str] = Field(None, description="New name for the bot")
+    index_name: Optional[str] = Field(None, description="New index to use")
+    webhook_url: Optional[str] = Field(None, description="New webhook URL")
+    description: Optional[str] = Field(None, description="New description")
+    is_active: Optional[bool] = Field(None, description="Whether the bot is active")
+
+
+class TelegramWebhookUpdate(BaseModel):
+    """Model for Telegram webhook updates."""
+    update_id: int
+    message: Optional[Dict[str, Any]] = None
+    edited_message: Optional[Dict[str, Any]] = None
+    channel_post: Optional[Dict[str, Any]] = None
+    edited_channel_post: Optional[Dict[str, Any]] = None
+
+
+class TelegramBotStats(BaseModel):
+    """Model for Telegram bot statistics."""
+    bot_id: str
+    total_messages: int
+    active_users: int
+    last_activity: Optional[str] = None
+    created_at: str
