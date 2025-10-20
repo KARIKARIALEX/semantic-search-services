@@ -22,7 +22,7 @@ async def create_telegram_bot(
     request: TelegramBotCreate,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """Create and deploy a new Telegram bot."""
     try:
@@ -59,7 +59,7 @@ async def create_telegram_bot(
 async def list_telegram_bots(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """List all Telegram bots for the current user."""
     try:
@@ -88,7 +88,7 @@ async def get_telegram_bot(
     bot_id: str,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """Get a specific Telegram bot by ID."""
     try:
@@ -127,7 +127,7 @@ async def update_telegram_bot(
     updates: TelegramBotUpdate,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """Update a Telegram bot configuration."""
     try:
@@ -171,7 +171,7 @@ async def delete_telegram_bot(
     bot_id: str,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """Delete a Telegram bot."""
     try:
@@ -210,7 +210,7 @@ async def get_telegram_bot_stats(
     bot_id: str,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """Get statistics for a Telegram bot."""
     try:
@@ -274,7 +274,7 @@ async def set_telegram_webhook(
     webhook_url: str,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """Set webhook URL for a Telegram bot."""
     try:
@@ -314,7 +314,7 @@ async def delete_telegram_webhook(
     bot_id: str,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = Depends(require_auth)
+    current_user: dict = Depends(require_auth())
 ):
     """Remove webhook for a Telegram bot."""
     try:
