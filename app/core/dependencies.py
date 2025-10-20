@@ -145,9 +145,9 @@ async def get_current_user_optional(
 
 def require_auth():
     """Dependency that requires authentication."""
-    return Depends(get_current_user)
+    return get_current_user
 
 
 def optional_auth():
     """Dependency that optionally requires authentication."""
-    return Depends(get_current_user_optional)
+    return get_current_user_optional
