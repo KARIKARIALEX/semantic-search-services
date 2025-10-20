@@ -37,3 +37,4 @@ httpx
 
 # Configuration and utilities
 python-dotenv
+python-telegram-bot

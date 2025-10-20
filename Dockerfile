@@ -27,4 +27,4 @@ ENV PORT=8080
 
 # Start uvicorn and bind to 0.0.0.0:$PORT, selecting desired module
 # Change main to api_esp:app if you want that entrypoint
-CMD exec uvicorn api:app --host 0.0.0.0 --port ${PORT} --workers 1
+CMD exec uvicorn main:app --host 0.0.0.0 --port ${PORT} --workers 1

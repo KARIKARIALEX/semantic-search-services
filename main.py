@@ -70,6 +70,11 @@ def create_app() -> FastAPI:
     async def root():
         return RedirectResponse(url="/docs")
     
+    # Simple health check endpoint for Cloud Run
+    @app.get("/health")
+    async def health():
+        return {"status": "healthy", "message": "Service is running"}
+    
     return app
 
 
