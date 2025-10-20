@@ -1,39 +1,39 @@
 # Core FastAPI dependencies
-fastapi[standard]==0.117.1
-uvicorn[standard]==0.37.0
+fastapi[standard]
+uvicorn[standard]
 
 # AI and ML dependencies
-langchain==0.3.27
-langchain-openai==0.3.33
-openai==1.109.0
-tiktoken==0.11.0
+langchain
+langchain-openai
+openai
+tiktoken
 
 # Database dependencies
-pymongo==4.15.1
-motor==3.7.1
+pymongo
+motor
 
 # Data processing and ML
-numpy==2.3.3
-scikit-learn==1.7.2
-scipy==1.16.2
-faiss-cpu==1.12.0
+numpy
+scikit-learn
+scipy
+faiss-cpu
 
 # File processing
-pymupdf==1.26.4
-python-docx==1.2.0
-python-pptx==1.0.2
-openpyxl==3.1.5
+pymupdf
+python-docx
+python-pptx
+openpyxl
 
 # Image processing
-Pillow==11.0.0
-opencv-python==4.10.0.84
-pytesseract==0.3.13
+Pillow
+opencv-python
+pytesseract
 
 # Web framework utilities
-pydantic==2.11.9
-python-multipart==0.0.20
-aiofiles==24.1.0
-httpx==0.28.1
+pydantic
+python-multipart
+aiofiles
+httpx
 
 # Configuration and utilities
-python-dotenv==1.1.1
+python-dotenv
