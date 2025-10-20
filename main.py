@@ -70,15 +70,6 @@ def create_app() -> FastAPI:
     async def root():
         return RedirectResponse(url="/docs")
     
-    # Health check endpoint for Cloud Run
-    @app.get("/health")
-    async def health_check():
-        return {
-            "status": "healthy",
-            "version": settings.app_version,
-            "port": os.environ.get("PORT", "8000")
-        }
-    
     return app
 
 
@@ -90,4 +81,3 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run("main:app", host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
-
