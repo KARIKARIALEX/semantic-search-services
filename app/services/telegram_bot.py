@@ -4,10 +4,23 @@ import asyncio
 import logging
 from datetime import datetime
 from typing import Dict, Any, Optional, List
-from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
-from telegram.error import TelegramError
 import httpx
+
+# Optional Telegram imports - will be available if python-telegram-bot is installed
+try:
+    from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup
+    from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+    from telegram.error import TelegramError
+    TELEGRAM_AVAILABLE = True
+except ImportError:
+    TELEGRAM_AVAILABLE = False
+    # Create dummy classes for type hints
+    class Bot:
+        pass
+    class Update:
+        pass
+    class TelegramError(Exception):
+        pass
 
 from app.core.config import settings
 from app.services.rag import rag_service
@@ -21,13 +34,19 @@ class TelegramBotService:
     """Service for managing Telegram bots with RAG integration."""
     
     def __init__(self):
-        self.active_bots: Dict[str, Application] = {}
+        self.active_bots: Dict[str, Any] = {}  # Application type when available
         self.bot_configs: Dict[str, Dict[str, Any]] = {}
+    
+    def _check_telegram_available(self):
+        """Check if Telegram library is available."""
+        if not TELEGRAM_AVAILABLE:
+            raise Exception("Telegram bot functionality requires python-telegram-bot library. Please install it with: pip install python-telegram-bot==21.7")
     
     async def create_bot(self, bot_token: str, bot_name: str, index_name: str, 
                         webhook_url: Optional[str] = None, description: Optional[str] = None,
                         user_id: str = "system") -> TelegramBotResponse:
         """Create and deploy a new Telegram bot."""
+        self._check_telegram_available()
         try:
             # Validate bot token by getting bot info
             bot = Bot(token=bot_token)
@@ -195,6 +214,7 @@ class TelegramBotService:
     
     async def handle_webhook_update(self, bot_id: str, update_data: Dict[str, Any]) -> None:
         """Handle incoming webhook update."""
+        self._check_telegram_available()
         try:
             bot_doc = await db_manager.db.telegram_bots.find_one({"bot_id": bot_id})
             if not bot_doc or not bot_doc.get("is_active"):
@@ -217,6 +237,7 @@ class TelegramBotService:
     
     async def _process_message(self, bot: Bot, update: Update, bot_config: Dict[str, Any]) -> None:
         """Process incoming message and generate RAG response."""
+        self._check_telegram_available()
         try:
             message = update.message
             user_id = str(message.from_user.id)
@@ -277,6 +298,7 @@ class TelegramBotService:
     
     async def _set_webhook(self, bot: Bot, webhook_url: str) -> None:
         """Set webhook for the bot."""
+        self._check_telegram_available()
         try:
             await bot.set_webhook(url=webhook_url)
             logger.info(f"Webhook set for bot {bot.id}: {webhook_url}")

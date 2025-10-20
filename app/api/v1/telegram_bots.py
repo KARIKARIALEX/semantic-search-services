@@ -335,9 +335,12 @@ async def delete_telegram_webhook(
             raise HTTPException(status_code=403, detail="Access denied")
         
         # Remove webhook
-        from telegram import Bot
-        bot = Bot(token=bot_doc["bot_token"])
-        await bot.delete_webhook()
+        try:
+            from telegram import Bot
+            bot = Bot(token=bot_doc["bot_token"])
+            await bot.delete_webhook()
+        except ImportError:
+            raise HTTPException(status_code=500, detail="Telegram bot functionality requires python-telegram-bot library")
         
         # Update database
         updates = {"webhook_url": None}

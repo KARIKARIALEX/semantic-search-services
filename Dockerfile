@@ -29,6 +29,11 @@ ENV PORT=8080
 # The FastAPI app is in main:app
 EXPOSE 8080
 
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080"]
+# Add health check
+HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+# Run startup check and then start the app
+CMD ["sh", "-c", "python startup_check.py && python -m uvicorn main:app --host 0.0.0.0 --port 8080 --workers 1"]
 
 
