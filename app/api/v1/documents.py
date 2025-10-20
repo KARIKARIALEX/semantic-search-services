@@ -24,7 +24,7 @@ async def upload_file(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Upload and process a file."""
     try:
@@ -107,7 +107,7 @@ async def vectorize_index(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Vectorize documents in an index."""
     try:
@@ -184,7 +184,7 @@ async def vectorize_text(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Vectorize and store text content directly."""
     try:

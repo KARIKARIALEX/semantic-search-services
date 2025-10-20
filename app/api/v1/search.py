@@ -19,7 +19,7 @@ async def search_similar(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Search for similar documents using FAISS with MongoDB fallback."""
     try:
@@ -73,7 +73,7 @@ async def compare_documents(
     metric: SimilarityMetric = SimilarityMetric.COSINE,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Compare similarity between two text documents."""
     try:

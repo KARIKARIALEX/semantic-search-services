@@ -17,7 +17,7 @@ async def chat_completion(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Generate a response using RAG."""
     try:
@@ -47,7 +47,7 @@ async def answer_question(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Answer a question with source information."""
     try:
@@ -81,7 +81,7 @@ async def summarize_index(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Generate a summary of documents in an index."""
     try:
@@ -115,7 +115,7 @@ async def generate_questions(
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
     __: None = Depends(verify_openai_key),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Generate sample questions based on documents in an index."""
     try:

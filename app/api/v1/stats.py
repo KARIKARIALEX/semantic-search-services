@@ -15,7 +15,7 @@ async def get_index_stats(
     index_name: str,
     settings: Settings = Depends(get_settings),
     _: None = Depends(verify_mongodb_connection),
-    current_user: dict = require_auth()
+    current_user: dict = Depends(require_auth())
 ):
     """Get statistics about an index."""
     try:
