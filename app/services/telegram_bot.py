@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import os
 from datetime import datetime
 from typing import Dict, Any, Optional, List
 import httpx
@@ -26,6 +27,7 @@ from app.core.config import settings
 from app.services.rag import rag_service
 from app.services.database import db_manager
 from app.models.models import ChatRequest, TelegramBotResponse, TelegramBotStats
+import httpx
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +43,68 @@ class TelegramBotService:
         """Check if Telegram library is available."""
         if not TELEGRAM_AVAILABLE:
             raise Exception("Telegram bot functionality requires python-telegram-bot library. Please install it with: pip install python-telegram-bot==21.7")
+    
+    async def _detect_webhook_url(self, bot_id: str) -> Optional[str]:
+        """Automatically detect the best webhook URL for the bot."""
+        try:
+            # Try to detect if we're running on a cloud platform
+            base_url = settings.base_url
+            
+            # Check if we're running on Google Cloud Run
+            if os.getenv("K_SERVICE"):
+                # Running on Google Cloud Run
+                service_name = os.getenv("K_SERVICE")
+                region = os.getenv("GOOGLE_CLOUD_REGION", "europe-west1")
+                project_id = os.getenv("GOOGLE_CLOUD_PROJECT")
+                if project_id:
+                    base_url = f"https://{service_name}-{project_id}.{region}.run.app"
+            
+            # Check if we're running on Heroku
+            elif os.getenv("DYNO"):
+                app_name = os.getenv("HEROKU_APP_NAME")
+                if app_name:
+                    base_url = f"https://{app_name}.herokuapp.com"
+            
+            # Check if we're running on Railway
+            elif os.getenv("RAILWAY_STATIC_URL"):
+                base_url = os.getenv("RAILWAY_STATIC_URL")
+            
+            # Check if we're running on Render
+            elif os.getenv("RENDER_EXTERNAL_URL"):
+                base_url = os.getenv("RENDER_EXTERNAL_URL")
+            
+            # Check if we're running on Fly.io
+            elif os.getenv("FLY_APP_NAME"):
+                app_name = os.getenv("FLY_APP_NAME")
+                base_url = f"https://{app_name}.fly.dev"
+            
+            # For local development, try to detect ngrok
+            elif settings.debug and "127.0.0.1" in base_url or "localhost" in base_url:
+                try:
+                    # Try to get ngrok tunnel info
+                    async with httpx.AsyncClient() as client:
+                        response = await client.get("http://127.0.0.1:4040/api/tunnels", timeout=2.0)
+                        if response.status_code == 200:
+                            tunnels = response.json().get("tunnels", [])
+                            for tunnel in tunnels:
+                                if tunnel.get("proto") == "https":
+                                    base_url = tunnel.get("public_url")
+                                    break
+                except:
+                    pass  # ngrok not running or not accessible
+            
+            # Construct webhook URL
+            if base_url and not base_url.startswith("http://127.0.0.1") and not base_url.startswith("http://localhost"):
+                webhook_url = f"{base_url}/api/v1/telegram-bots/{bot_id}/webhook"
+                logger.info(f"Auto-detected webhook URL: {webhook_url}")
+                return webhook_url
+            else:
+                logger.warning(f"Could not auto-detect public webhook URL. Base URL: {base_url}")
+                return None
+                
+        except Exception as e:
+            logger.error(f"Error detecting webhook URL: {e}")
+            return None
     
     async def create_bot(self, bot_token: str, bot_name: str, index_name: str, 
                         webhook_url: Optional[str] = None, description: Optional[str] = None,
@@ -68,18 +132,49 @@ class TelegramBotService:
                 "created_at": datetime.utcnow().isoformat(),
                 "user_id": user_id,
                 "total_messages": 0,
-                "active_users": set()
+                "active_users": []
             }
+            
+            # Set up webhook - try provided URL first, then auto-detect
+            webhook_set = False
+            
+            # Try provided webhook URL first
+            if (webhook_url and 
+                webhook_url not in ["string", "null", "None", ""] and 
+                webhook_url.startswith("http") and 
+                len(webhook_url) > 10):
+                logger.info(f"Setting up provided webhook for bot {bot_id}: {webhook_url}")
+                try:
+                    await self._set_webhook(bot, webhook_url)
+                    webhook_set = True
+                except Exception as e:
+                    logger.warning(f"Failed to set provided webhook, trying auto-detection: {e}")
+                    webhook_url = None
+            
+            # If no webhook set and auto-webhook is enabled, try to auto-detect
+            if not webhook_set and settings.auto_webhook:
+                auto_webhook_url = await self._detect_webhook_url(bot_id)
+                if auto_webhook_url:
+                    logger.info(f"Auto-detected webhook URL for bot {bot_id}: {auto_webhook_url}")
+                    try:
+                        await self._set_webhook(bot, auto_webhook_url)
+                        webhook_url = auto_webhook_url
+                        bot_config["webhook_url"] = auto_webhook_url
+                        webhook_set = True
+                    except Exception as e:
+                        logger.warning(f"Failed to set auto-detected webhook: {e}")
+                        webhook_url = None
+            
+            if not webhook_set:
+                logger.info(f"No webhook set for bot {bot_id} - bot will not receive messages until webhook is configured")
+                webhook_url = None
+                bot_config["webhook_url"] = None
             
             # Store in database
             await db_manager.db.telegram_bots.insert_one(bot_config)
             
             # Store in memory for quick access
             self.bot_configs[bot_id] = bot_config
-            
-            # Set up webhook if provided
-            if webhook_url:
-                await self._set_webhook(bot, webhook_url)
             
             logger.info(f"Created Telegram bot {bot_name} (ID: {bot_id})")
             
@@ -305,6 +400,38 @@ class TelegramBotService:
         except Exception as e:
             logger.error(f"Error setting webhook: {e}")
             raise
+    
+    async def setup_webhook_for_bot(self, bot_id: str, webhook_url: Optional[str] = None) -> bool:
+        """Set up webhook for an existing bot."""
+        try:
+            bot_doc = await db_manager.db.telegram_bots.find_one({"bot_id": bot_id})
+            if not bot_doc:
+                logger.error(f"Bot {bot_id} not found")
+                return False
+            
+            # Use provided URL or auto-detect
+            if not webhook_url:
+                webhook_url = await self._detect_webhook_url(bot_id)
+                if not webhook_url:
+                    logger.error(f"Could not auto-detect webhook URL for bot {bot_id}")
+                    return False
+            
+            # Set up webhook
+            bot = Bot(token=bot_doc["bot_token"])
+            await self._set_webhook(bot, webhook_url)
+            
+            # Update database
+            await db_manager.db.telegram_bots.update_one(
+                {"bot_id": bot_id},
+                {"$set": {"webhook_url": webhook_url}}
+            )
+            
+            logger.info(f"Webhook set up successfully for bot {bot_id}: {webhook_url}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Error setting up webhook for bot {bot_id}: {e}")
+            return False
 
 
 # Global service instance

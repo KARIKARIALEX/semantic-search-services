@@ -40,6 +40,10 @@ class Settings:
         
         # Authentication
         self.backend_url: str = os.getenv("BACKEND_URL", "https://services-backend-635062712814.europe-west1.run.app")
+        
+        # Webhook configuration
+        self.base_url: str = os.getenv("BASE_URL", f"http://{self.host}:{self.port}")
+        self.auto_webhook: bool = os.getenv("AUTO_WEBHOOK", "true").lower() in ("1", "true", "yes", "on")
 
 
 # Global settings instance

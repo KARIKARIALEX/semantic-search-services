@@ -25,6 +25,11 @@ class DatabaseManager:
         self.database: Optional[AsyncIOMotorDatabase] = None
         self._collections: Dict[str, AsyncIOMotorCollection] = {}
     
+    @property
+    def db(self) -> Optional[AsyncIOMotorDatabase]:
+        """Alias for database property for backward compatibility."""
+        return self.database
+    
     async def connect(self):
         """Connect to MongoDB."""
         try:

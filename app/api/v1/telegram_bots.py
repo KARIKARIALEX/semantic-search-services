@@ -309,6 +309,54 @@ async def set_telegram_webhook(
         raise HTTPException(status_code=500, detail=f"Failed to set webhook: {str(e)}")
 
 
+@router.post("/{bot_id}/auto-setup-webhook")
+async def auto_setup_telegram_webhook(
+    bot_id: str,
+    settings: Settings = Depends(get_settings),
+    _: None = Depends(verify_mongodb_connection),
+    current_user: dict = Depends(require_auth())
+):
+    """Automatically set up webhook for a Telegram bot."""
+    try:
+        # Validate user data
+        if not current_user or "id" not in current_user:
+            raise HTTPException(
+                status_code=401, 
+                detail="Invalid user data: user ID not found"
+            )
+        
+        user_id = current_user["id"]
+        print(f"Auto-setting up webhook for bot {bot_id} for user: {user_id}")
+        
+        # Verify ownership
+        from app.services.database import db_manager
+        bot_doc = await db_manager.db.telegram_bots.find_one({"bot_id": bot_id})
+        if not bot_doc or bot_doc.get("user_id") != user_id:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Auto-setup webhook
+        success = await telegram_bot_service.setup_webhook_for_bot(bot_id)
+        if not success:
+            raise HTTPException(status_code=500, detail="Failed to auto-setup webhook")
+        
+        # Get updated bot info
+        bot_response = await telegram_bot_service.get_bot(bot_id)
+        if not bot_response:
+            raise HTTPException(status_code=404, detail="Bot not found")
+        
+        return {
+            "message": "Webhook auto-setup successful", 
+            "webhook_url": bot_response.webhook_url,
+            "bot_id": bot_id
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"Error auto-setting up webhook for bot {bot_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to auto-setup webhook: {str(e)}")
+
+
 @router.delete("/{bot_id}/webhook")
 async def delete_telegram_webhook(
     bot_id: str,
