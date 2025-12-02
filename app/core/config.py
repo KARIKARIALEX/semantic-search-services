@@ -39,7 +39,7 @@ class Settings:
         self.chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "200"))
         
         # Authentication
-        self.backend_url: str = os.getenv("BACKEND_URL", "https://services-backend-635062712814.europe-west1.run.app")
+        self.backend_url: str = os.getenv("BACKEND_URL", "https://account-services-564559012396.europe-west1.run.app")
         
         # Webhook configuration
         self.base_url: str = os.getenv("BASE_URL", f"http://{self.host}:{self.port}")
