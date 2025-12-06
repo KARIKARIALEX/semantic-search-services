@@ -92,16 +92,13 @@ class RAGService:
     def _prepare_context(self, relevant_docs: List[SimilarityResult]) -> str:
         """Prepare context from relevant documents."""
         if not relevant_docs:
-            return "No relevant documents found."
+            return ""
         
         context_parts = []
-        for i, doc in enumerate(relevant_docs, 1):
-            context_parts.append(
-                f"Document {i} (Similarity: {doc.similarity_score:.3f}):\n"
-                f"{doc.content}\n"
-            )
+        for doc in relevant_docs:
+            context_parts.append(doc.content)
         
-        return "\n".join(context_parts)
+        return "\n\n".join(context_parts)
     
     async def _generate_llm_response(
         self, 
@@ -119,10 +116,11 @@ class RAGService:
             
             Guidelines:
             - Start with a simple greeting (e.g., "Hello!") and, when the user shares company or team details, acknowledge that briefly before offering help (e.g., "It looks like you've shared info about the company. How can I assist you further?").
-            - Answer questions directly without referencing where the details came from.
+            - Answer questions directly and naturally, as if you just know the information.
+            - Never mention documents, sources, or where information came from.
             - If asked what you can do, say you can answer questions, summarize, brainstorm ideas, and surface key details.
             - If something is unclear, ask one short clarifying question.
-            - When the request cannot be satisfied with the available details, look for contact info (email, phone, names) in the provided text and share the most relevant one. If none exist, say you couldn’t find contact info and invite the user to provide more detail.
+            - If you don't have the information needed to answer, simply say you don't know or need more details. Never mention that you couldn't find it in documents or that it's not in the available information.
             - Keep the tone warm, human, and concise. Avoid sounding formal or repetitive.
             """
             response = await self.client.chat.completions.create(
@@ -151,10 +149,12 @@ class RAGService:
     
     def _create_rag_prompt(self, query: str, context: str) -> str:
         """Create a RAG prompt with context."""
-        return f"""{query}
+        if context:
+            return f"""{query}
 
-Relevant information:
 {context}"""
+        else:
+            return query
     
     async def generate_summary(
         self, 
@@ -178,7 +178,7 @@ Relevant information:
         else:
             # Generate general summary
             request = ChatRequest(
-                query="Please provide a comprehensive summary of all the documents in this index.",
+                query="Please provide a comprehensive summary of everything.",
                 index_name=index_name,
                 max_tokens=50
             )
@@ -193,7 +193,7 @@ Relevant information:
     ) -> List[str]:
         """Generate sample questions based on the documents in an index."""
         request = ChatRequest(
-            query=f"Based on the documents in this index, generate {num_questions} sample questions that users might ask. Return only the questions, one per line.",
+            query=f"Generate {num_questions} sample questions that users might ask about this. Return only the questions, one per line.",
             index_name=index_name,
             max_tokens=200
         )
