@@ -45,6 +45,15 @@ class Settings:
         self.base_url: str = os.getenv("BASE_URL", f"http://{self.host}:{self.port}")
         self.auto_webhook: bool = os.getenv("AUTO_WEBHOOK", "true").lower() in ("1", "true", "yes", "on")
 
+        # WhatsApp / Meta configuration
+        # Example:
+        #   WHATSAPP_PHONE_NUMBER_ID=921932897667031
+        #   WHATSAPP_ACCESS_TOKEN=... (never hard-code this)
+        #   WHATSAPP_API_VERSION=v22.0
+        self.whatsapp_phone_number_id: str = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
+        self.whatsapp_access_token: str = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
+        self.whatsapp_api_version: str = os.getenv("WHATSAPP_API_VERSION", "v22.0")
+
 
 # Global settings instance
 settings = Settings()

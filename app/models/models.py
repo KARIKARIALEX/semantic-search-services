@@ -186,3 +186,22 @@ class TelegramBotStats(BaseModel):
     active_users: int
     last_activity: Optional[str] = None
     created_at: str
+
+
+# WhatsApp models
+class WhatsAppTemplateMessageRequest(BaseModel):
+    """Request model for sending a WhatsApp template message."""
+
+    to: str = Field(..., description="Destination phone number in international format, e.g., 233540202096")
+    template_name: str = Field(..., description="WhatsApp approved template name")
+    language_code: str = Field("en_US", description="Template language code, e.g., en_US")
+    messaging_product: str = Field("whatsapp", description="Messaging product, must be 'whatsapp'")
+
+
+class WhatsAppTemplateMessageResponse(BaseModel):
+    """Response model for WhatsApp template message send operations."""
+
+    success: bool
+    to: str
+    template_name: str
+    raw_response: Dict[str, Any]
