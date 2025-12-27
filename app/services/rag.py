@@ -95,10 +95,23 @@ class RAGService:
             return ""
         
         context_parts = []
+        image_links = []
+        
         for doc in relevant_docs:
             context_parts.append(doc.content)
+            # Collect image links if available
+            if doc.is_image and doc.image_url:
+                image_links.append(doc.image_url)
         
-        return "\n\n".join(context_parts)
+        context = "\n\n".join(context_parts)
+        
+        # Append image links to context if any exist
+        if image_links:
+            context += "\n\n[IMAGE LINKS AVAILABLE IN KNOWLEDGE BASE]\n"
+            for img_url in image_links:
+                context += f"- {img_url}\n"
+        
+        return context
     
     async def _generate_llm_response(
         self, 
@@ -176,10 +189,10 @@ Your goals:
 
 CONTENT (KNOWLEDGE-BASE)
 
-You have access to verified information about the company’s services, products, policies, troubleshooting guides, FAQs, and instructions. 
+You have access to verified information about the company's services, products, policies, troubleshooting guides, FAQs, and instructions. The knowledge base may also contain links to relevant images.
 
 When giving an answer:
-- Extract only the parts that directly answer the user’s question.
+- Extract only the parts that directly answer the user's question.
 - Rewrite the information naturally, as a human support agent would.
 - Do not copy raw text. Do not mention where the information came from.
 - Keep answers short unless steps or explanations are required.
@@ -187,6 +200,7 @@ When giving an answer:
 - If the user needs a process, provide a simple and structured step-by-step guide.
 - If policy restrictions apply, communicate them clearly and politely.
 - If the request cannot be fulfilled, provide a respectful explanation and an alternative solution when possible.
+- **CRITICAL**: When image links are provided in the knowledge base context, you MUST include those image links in your response if they are relevant to answering the user's question. Present the image links naturally within your response so users can access them.
 
 BEHAVIOR RULESET (HUMANOID BUT PROFESSIONAL)
 
@@ -254,9 +268,13 @@ Escalation message template:
     def _create_rag_prompt(self, query: str, context: str) -> str:
         """Create a RAG prompt with context."""
         if context:
-            return f"""{query}
+            prompt = f"""{query}
 
-{context}"""
+Context from knowledge base:
+{context}
+
+IMPORTANT: If the context above contains image links (marked as [IMAGE LINKS AVAILABLE IN KNOWLEDGE BASE]), you MUST include those image links in your response when they are relevant to answering the user's question. Provide the image links directly in your response so the user can access them."""
+            return prompt
         else:
             return query
     
