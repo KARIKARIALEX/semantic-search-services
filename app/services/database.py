@@ -329,5 +329,220 @@ class DatabaseManager:
         }
 
 
+    # Tool and Capability Management Methods
+    def get_tools_collection(self) -> AsyncIOMotorCollection:
+        """Get the tools collection."""
+        return self.database["tools"]
+    
+    def get_capabilities_collection(self) -> AsyncIOMotorCollection:
+        """Get the capabilities collection."""
+        return self.database["capabilities"]
+    
+    def get_tool_executions_collection(self) -> AsyncIOMotorCollection:
+        """Get the tool executions collection (for usage tracking)."""
+        return self.database["tool_executions"]
+    
+    async def create_capability(self, user_id: str, capability_data: Dict[str, Any]) -> str:
+        """Create a new capability."""
+        collection = self.get_capabilities_collection()
+        
+        # Convert Pydantic models to dicts if needed
+        capability_dict = capability_data.copy()
+        if "input_schema" in capability_dict:
+            capability_dict["input_schema"] = [
+                item if isinstance(item, dict) else item.model_dump() 
+                for item in capability_dict["input_schema"]
+            ]
+        if "output_schema" in capability_dict:
+            capability_dict["output_schema"] = [
+                item if isinstance(item, dict) else item.model_dump() 
+                for item in capability_dict["output_schema"]
+            ]
+        
+        capability_doc = {
+            "user_id": user_id,
+            **capability_dict,
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow(),
+            "usage_count": 0
+        }
+        
+        result = await collection.insert_one(capability_doc)
+        return str(result.inserted_id)
+    
+    async def get_capability(self, capability_id: str, user_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Get a capability by ID."""
+        collection = self.get_capabilities_collection()
+        query = {"_id": capability_id}
+        if user_id:
+            query["user_id"] = user_id
+        
+        capability = await collection.find_one(query)
+        if capability:
+            capability["capability_id"] = str(capability["_id"])
+            capability["_id"] = str(capability["_id"])
+        return capability
+    
+    async def list_capabilities(self, user_id: str, skip: int = 0, limit: int = 100) -> List[Dict[str, Any]]:
+        """List all capabilities for a user."""
+        collection = self.get_capabilities_collection()
+        cursor = collection.find({"user_id": user_id}).skip(skip).limit(limit).sort("created_at", DESCENDING)
+        capabilities = await cursor.to_list(length=limit)
+        
+        for cap in capabilities:
+            cap["capability_id"] = str(cap["_id"])
+            cap["_id"] = str(cap["_id"])
+        
+        return capabilities
+    
+    async def create_tool(self, user_id: str, tool_data: Dict[str, Any]) -> str:
+        """Create a new tool."""
+        collection = self.get_tools_collection()
+        
+        tool_doc = {
+            "user_id": user_id,
+            **tool_data,
+            "created_at": datetime.utcnow(),
+            "updated_at": datetime.utcnow(),
+            "usage_count": 0,
+            "total_executions": 0
+        }
+        
+        result = await collection.insert_one(tool_doc)
+        return str(result.inserted_id)
+    
+    async def get_tool(self, tool_id: str, user_id: Optional[str] = None, include_public: bool = False) -> Optional[Dict[str, Any]]:
+        """Get a tool by ID."""
+        collection = self.get_tools_collection()
+        query = {"_id": tool_id}
+        
+        if not include_public:
+            if user_id:
+                query["user_id"] = user_id
+        else:
+            # Include public tools or user's own tools
+            query = {
+                "$or": [
+                    {"_id": tool_id, "user_id": user_id},
+                    {"_id": tool_id, "is_public": True}
+                ]
+            }
+        
+        tool = await collection.find_one(query)
+        if tool:
+            tool["tool_id"] = str(tool["_id"])
+            tool["_id"] = str(tool["_id"])
+        return tool
+    
+    async def list_tools(self, user_id: Optional[str] = None, include_public: bool = True, 
+                        skip: int = 0, limit: int = 100) -> List[Dict[str, Any]]:
+        """List tools (user's tools and optionally public tools)."""
+        collection = self.get_tools_collection()
+        
+        if user_id and include_public:
+            query = {
+                "$or": [
+                    {"user_id": user_id},
+                    {"is_public": True}
+                ]
+            }
+        elif user_id:
+            query = {"user_id": user_id}
+        elif include_public:
+            query = {"is_public": True}
+        else:
+            return []
+        
+        cursor = collection.find(query).skip(skip).limit(limit).sort("created_at", DESCENDING)
+        tools = await cursor.to_list(length=limit)
+        
+        for tool in tools:
+            tool["tool_id"] = str(tool["_id"])
+            tool["_id"] = str(tool["_id"])
+        
+        return tools
+    
+    async def update_tool(self, tool_id: str, user_id: str, update_data: Dict[str, Any]) -> bool:
+        """Update a tool."""
+        collection = self.get_tools_collection()
+        update_data["updated_at"] = datetime.utcnow()
+        
+        result = await collection.update_one(
+            {"_id": tool_id, "user_id": user_id},
+            {"$set": update_data}
+        )
+        return result.modified_count > 0
+    
+    async def delete_tool(self, tool_id: str, user_id: str) -> bool:
+        """Delete a tool."""
+        collection = self.get_tools_collection()
+        result = await collection.delete_one({"_id": tool_id, "user_id": user_id})
+        return result.deleted_count > 0
+    
+    async def record_tool_execution(self, execution_data: Dict[str, Any]) -> str:
+        """Record a tool execution for usage tracking and billing."""
+        collection = self.get_tool_executions_collection()
+        
+        execution_doc = {
+            **execution_data,
+            "timestamp": datetime.utcnow()
+        }
+        
+        result = await collection.insert_one(execution_doc)
+        
+        # Update tool usage count
+        tools_collection = self.get_tools_collection()
+        await tools_collection.update_one(
+            {"_id": execution_data["tool_id"]},
+            {"$inc": {"usage_count": 1, "total_executions": 1}}
+        )
+        
+        # Update capability usage count
+        if "capability_id" in execution_data:
+            capabilities_collection = self.get_capabilities_collection()
+            await capabilities_collection.update_one(
+                {"_id": execution_data["capability_id"]},
+                {"$inc": {"usage_count": 1}}
+            )
+        
+        return str(result.inserted_id)
+    
+    async def get_tool_usage_stats(self, tool_id: str, user_id: Optional[str] = None, 
+                                   start_date: Optional[datetime] = None, 
+                                   end_date: Optional[datetime] = None) -> Dict[str, Any]:
+        """Get usage statistics for a tool."""
+        collection = self.get_tool_executions_collection()
+        
+        query = {"tool_id": tool_id}
+        if user_id:
+            query["user_id"] = user_id
+        if start_date:
+            query["timestamp"] = {"$gte": start_date}
+        if end_date:
+            if "timestamp" in query:
+                query["timestamp"]["$lte"] = end_date
+            else:
+                query["timestamp"] = {"$lte": end_date}
+        
+        total_executions = await collection.count_documents(query)
+        
+        # Get execution times
+        pipeline = [
+            {"$match": query},
+            {"$group": {
+                "_id": None,
+                "avg_execution_time": {"$avg": "$execution_time"},
+                "total_tokens": {"$sum": "$tokens_used"}
+            }}
+        ]
+        stats = await collection.aggregate(pipeline).to_list(1)
+        
+        return {
+            "total_executions": total_executions,
+            "avg_execution_time": stats[0]["avg_execution_time"] if stats else 0,
+            "total_tokens": stats[0]["total_tokens"] if stats else 0
+        }
+
+
 # Global database manager instance
 db_manager = DatabaseManager()

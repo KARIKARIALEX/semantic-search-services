@@ -29,7 +29,6 @@ class ImageProcessor:
         try:
             pytesseract.get_tesseract_version()
         except Exception:
-            print("Warning: Tesseract OCR not available. OCR functionality will be disabled.")
             self.enable_ocr = False
     
     async def validate_image(self, file: UploadFile) -> None:

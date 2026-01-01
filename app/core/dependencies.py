@@ -42,33 +42,41 @@ oauth2_scheme = OAuth2PasswordBearer(
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+# Reusable HTTP client for auth (connection pooling)
+_auth_client = None
+
+def get_auth_client():
+    """Get or create reusable HTTP client for auth."""
+    global _auth_client
+    if _auth_client is None:
+        _auth_client = httpx.AsyncClient(timeout=5.0, limits=httpx.Limits(max_keepalive_connections=10))
+    return _auth_client
+
 async def verify_token(token: str, backend_url: str = None) -> dict:
     """Verify token with the backend authentication service."""
     try:
         if not backend_url:
             backend_url = settings.backend_url
         
-        print(f"Verifying token with backend: {backend_url}/auth/verify-token")
+        client = get_auth_client()
+        response = await client.get(
+            f"{backend_url}/auth/verify-token",
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=5.0
+        )
         
-        async with httpx.AsyncClient() as client:
-            response = await client.get(
-                f"{backend_url}/auth/verify-token",
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=10.0
+        print(f"Auth service response status: {response.status_code}")
+        
+        if response.status_code == 200:
+            user_data = response.json()
+            print(f"Auth service returned user data: {list(user_data.keys()) if isinstance(user_data, dict) else type(user_data)}")
+            return user_data
+        else:
+            print(f"Auth service error: {response.status_code} - {response.text}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=f"Invalid authentication token: {response.text}"
             )
-            
-            print(f"Auth service response status: {response.status_code}")
-            
-            if response.status_code == 200:
-                user_data = response.json()
-                print(f"Auth service returned user data: {list(user_data.keys()) if isinstance(user_data, dict) else type(user_data)}")
-                return user_data
-            else:
-                print(f"Auth service error: {response.status_code} - {response.text}")
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail=f"Invalid authentication token: {response.text}"
-                )
     except httpx.RequestError as e:
         print(f"Request error when verifying token: {e}")
         raise HTTPException(

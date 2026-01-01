@@ -13,6 +13,7 @@ from app.api.v1.images import router as images_router
 from app.api.v1.telegram_bots import router as telegram_bots_router
 from app.api.v1.webhook import router as webhook_router
 from app.api.v1.whatsapp import router as whatsapp_router
+from app.api.v1.tools import router as tools_router
 
 # Create main API router
 api_router = APIRouter(prefix="/api/v1")
@@ -29,3 +30,4 @@ api_router.include_router(images_router)
 api_router.include_router(telegram_bots_router)
 api_router.include_router(webhook_router)
 api_router.include_router(whatsapp_router)
+api_router.include_router(tools_router)

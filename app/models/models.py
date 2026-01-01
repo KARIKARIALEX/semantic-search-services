@@ -205,3 +205,113 @@ class WhatsAppTemplateMessageResponse(BaseModel):
     to: str
     template_name: str
     raw_response: Dict[str, Any]
+
+
+# MCP Tool Models
+class CapabilityInputSchema(BaseModel):
+    """Input schema for a capability."""
+    field_name: str = Field(..., description="Name of the input field")
+    field_type: str = Field(..., description="Type of the field (string, number, boolean, object, array)")
+    description: str = Field(..., description="Description of what this input does")
+    required: bool = Field(True, description="Whether this field is required")
+    default: Optional[Any] = Field(None, description="Default value if not provided")
+
+
+class CapabilityOutputSchema(BaseModel):
+    """Output schema for a capability."""
+    field_name: str = Field(..., description="Name of the output field")
+    field_type: str = Field(..., description="Type of the field")
+    description: str = Field(..., description="Description of the output")
+
+
+class CapabilityCreate(BaseModel):
+    """Model for creating a new capability."""
+    name: str = Field(..., description="Name of the capability", min_length=1, max_length=100)
+    description: str = Field(..., description="Description of what this capability does")
+    prompt_template: str = Field(..., description="Prompt template with {variable} placeholders")
+    input_schema: List[CapabilityInputSchema] = Field(default_factory=list, description="Input parameters")
+    output_schema: List[CapabilityOutputSchema] = Field(default_factory=list, description="Expected output structure")
+    execution_type: str = Field("llm", description="Execution type: llm, api_call, function, hybrid")
+    api_config: Optional[Dict[str, Any]] = Field(None, description="API configuration if execution_type is api_call")
+    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
+
+
+class CapabilityResponse(BaseModel):
+    """Response model for capability operations."""
+    capability_id: str
+    name: str
+    description: str
+    prompt_template: str
+    input_schema: List[CapabilityInputSchema]
+    output_schema: List[CapabilityOutputSchema]
+    execution_type: str
+    api_config: Optional[Dict[str, Any]] = None
+    tags: List[str]
+    created_at: str
+    updated_at: str
+    usage_count: int = 0
+
+
+class ToolCreate(BaseModel):
+    """Model for creating a new tool."""
+    name: str = Field(..., description="Name of the tool", min_length=1, max_length=100)
+    description: str = Field(..., description="Description of the tool")
+    version: str = Field("1.0.0", description="Version of the tool")
+    capabilities: List[str] = Field(..., description="List of capability IDs to include", min_items=1)
+    is_public: bool = Field(False, description="Whether the tool is publicly available")
+    category: Optional[str] = Field(None, description="Category of the tool")
+    icon_url: Optional[str] = Field(None, description="URL to tool icon")
+    tags: List[str] = Field(default_factory=list, description="Tags for categorization")
+
+
+class ToolUpdate(BaseModel):
+    """Model for updating a tool."""
+    name: Optional[str] = Field(None, description="New name for the tool")
+    description: Optional[str] = Field(None, description="New description")
+    version: Optional[str] = Field(None, description="New version")
+    capabilities: Optional[List[str]] = Field(None, description="Updated list of capability IDs")
+    is_public: Optional[bool] = Field(None, description="Update public status")
+    category: Optional[str] = Field(None, description="Update category")
+    icon_url: Optional[str] = Field(None, description="Update icon URL")
+    tags: Optional[List[str]] = Field(None, description="Update tags")
+
+
+class ToolResponse(BaseModel):
+    """Response model for tool operations."""
+    tool_id: str
+    name: str
+    description: str
+    version: str
+    capabilities: List[CapabilityResponse]
+    is_public: bool
+    category: Optional[str] = None
+    icon_url: Optional[str] = None
+    tags: List[str]
+    user_id: str
+    created_at: str
+    updated_at: str
+    usage_count: int = 0
+    total_executions: int = 0
+
+
+class ToolExecutionRequest(BaseModel):
+    """Model for executing a tool."""
+    tool_id: str = Field(..., description="ID of the tool to execute")
+    capability_name: Optional[str] = Field(None, description="Specific capability to execute (if not provided, auto-selects)")
+    inputs: Dict[str, Any] = Field(..., description="Input parameters for the capability")
+    context: Optional[Dict[str, Any]] = Field(None, description="Additional context (e.g., RAG results)")
+    index_name: Optional[str] = Field(None, description="Index name for RAG context retrieval")
+
+
+class ToolExecutionResponse(BaseModel):
+    """Response model for tool execution."""
+    execution_id: str
+    tool_id: str
+    capability_name: str
+    inputs: Dict[str, Any]
+    output: Dict[str, Any]
+    execution_time: float
+    tokens_used: Optional[int] = None
+    success: bool
+    error: Optional[str] = None
+    timestamp: str

@@ -22,7 +22,8 @@ class EmbeddingService:
         try:
             response = await self.client.embeddings.create(
                 model=self.model,
-                input=text.strip()
+                input=text.strip(),
+                timeout=10.0  # Add timeout to prevent hanging
             )
             return response.data[0].embedding
         
@@ -40,7 +41,8 @@ class EmbeddingService:
             
             response = await self.client.embeddings.create(
                 model=self.model,
-                input=cleaned_texts
+                input=cleaned_texts,
+                timeout=15.0  # Add timeout for batch operations
             )
             
             # Return embeddings in the same order as input texts

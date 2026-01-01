@@ -14,9 +14,6 @@ router = APIRouter(prefix="/chat", tags=["RAG & Chat"])
 @router.post("/completion", response_model=ChatResponse)
 async def chat_completion(
     request: ChatRequest,
-    settings: Settings = Depends(get_settings),
-    _: None = Depends(verify_mongodb_connection),
-    __: None = Depends(verify_openai_key),
     current_user: dict = Depends(require_auth())
 ):
     """Generate a response using RAG."""
@@ -29,7 +26,6 @@ async def chat_completion(
             )
         
         user_id = current_user["id"]
-        print(f"Generating RAG response for user: {user_id}, index: {request.index_name}")
         
         return await rag_service.generate_response(request, user_id)
     except HTTPException:
